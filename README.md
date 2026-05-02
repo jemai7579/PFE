@@ -68,10 +68,48 @@ pixroom/
 
 ## Getting started
 
-```bash
-npm install
-npm run dev
-```
+### Prerequisites
+
+- [Node.js](https://nodejs.org/) v18 or higher
+- [MongoDB](https://www.mongodb.com/try/download/community) installed and running locally
+  - Or use a free cloud database at [MongoDB Atlas](https://www.mongodb.com/atlas)
+
+### Setup
+
+1. **Clone the repo**
+
+   ```bash
+   git clone https://github.com/jemai7579/PFE.git
+   cd PFE
+   ```
+
+2. **Install dependencies**
+
+   ```bash
+   npm install
+   ```
+
+3. **Configure environment variables**
+
+   ```bash
+   cp apps/api/.env.example apps/api/.env
+   ```
+
+   Then open `apps/api/.env` and fill in the values:
+
+   | Variable | Description |
+   |---|---|
+   | `PORT` | API port — keep `4000` |
+   | `CLIENT_URL` | Frontend URL — keep `http://localhost:5173` |
+   | `MONGO_URI` | MongoDB connection string (default works if MongoDB is running locally) |
+   | `JWT_SECRET` | Any long random string, e.g. `mysecretkey123` |
+   | `OPENAI_API_KEY` | Only needed for the AI assistant feature — leave empty to skip |
+
+4. **Start the app**
+
+   ```bash
+   npm run dev
+   ```
 
 ### App URLs
 
