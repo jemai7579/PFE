@@ -12,5 +12,9 @@ export function RoleRoute({ allowedRoles, redirectTo = "/app/dashboard" }) {
     return <Navigate replace to={redirectTo} />;
   }
 
+  if (allowedRoles.includes("photographer") && !user.features?.canUsePhotographerTools) {
+    return <Navigate replace to="/app/billing?plan=photographer" />;
+  }
+
   return <Outlet />;
 }

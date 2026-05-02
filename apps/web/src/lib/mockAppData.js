@@ -1,6 +1,7 @@
 const planLabels = {
-  free: "Starter",
-  premium: "Premium",
+  free: "Standard User",
+  standard: "Standard User",
+  premium: "Premium User",
   photographer: "Photographer Pro",
 };
 
@@ -65,7 +66,7 @@ export function buildAppUser(user) {
     bookingPreferences: photographerProfile.bookingPreferences || "",
     communicationPreferences: photographerProfile.communicationPreferences || "",
     canUseAssistant: Boolean(
-      user?.features?.canUseAssistant || user?.subscriptionPlan === "premium" || user?.subscriptionPlan === "photographer" || plan !== "Starter",
+      user?.features?.canUseAssistant || user?.subscriptionPlan === "premium" || user?.subscriptionPlan === "photographer",
     ),
     initials: fullName
       .split(" ")

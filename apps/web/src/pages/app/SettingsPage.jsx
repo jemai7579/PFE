@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   BellRing,
   FolderLock,
@@ -68,6 +68,22 @@ function SectionCard({ children, className = "" }) {
   );
 }
 
+function SecurityModal({ children, onClose, title }) {
+  return (
+    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/35 px-4 backdrop-blur-sm">
+      <section className="w-full max-w-lg rounded-[28px] border border-white/80 bg-white p-6 shadow-[0_28px_80px_rgba(15,23,42,0.22)]">
+        <div className="flex items-start justify-between gap-4">
+          <h3 className="text-xl font-semibold tracking-tight text-slate-950">{title}</h3>
+          <button className="app-btn-secondary h-10 px-4 text-sm" onClick={onClose} type="button">
+            Close
+          </button>
+        </div>
+        {children}
+      </section>
+    </div>
+  );
+}
+
 export function SettingsPage() {
   const { token, user, updateUser } = useAuth();
   const location = useLocation();
@@ -103,17 +119,157 @@ export function SettingsPage() {
     discoveryPrivacy: "visible",
   });
   const [securityState, setSecurityState] = useState({
-    has2FA: true,
-    activeSessions: 3,
+    has2FA: Boolean(user?.twoFactor?.enabled),
+    activeSessions: 1,
     lastPasswordUpdate: "27 days ago",
   });
+  const [securityModal, setSecurityModal] = useState(null);
+  const [securityMessage, setSecurityMessage] = useState("");
+  const [securityError, setSecurityError] = useState("");
+  const [isSecuritySaving, setIsSecuritySaving] = useState(false);
+  const [sessions, setSessions] = useState([]);
+  const [passwordForm, setPasswordForm] = useState({
+    currentPassword: "",
+    newPassword: "",
+    confirmPassword: "",
+  });
+  const [twoFactorForm, setTwoFactorForm] = useState({
+    currentPassword: "",
+    otpCode: "",
+  });
+  const [twoFactorSetup, setTwoFactorSetup] = useState(null);
 
   useEffect(() => {
     const requestedTab = location.state?.settingsTab;
     if (requestedTab && settingsTabs.some((tab) => tab.id === requestedTab)) {
       setActiveTab(requestedTab);
     }
+
+    if (location.state?.securityModal) {
+      setSecurityModal(location.state.securityModal);
+    }
   }, [location.state, settingsTabs]);
+
+  const loadSessions = useCallback(async () => {
+    try {
+      const data = await api.security.listSessions(token);
+      setSessions(data.sessions || []);
+      setSecurityState((current) => ({ ...current, activeSessions: data.sessions?.length || 0 }));
+    } catch (loadError) {
+      setSecurityError(loadError.message);
+    }
+  }, [token]);
+
+  useEffect(() => {
+    if (activeTab === "security") {
+      loadSessions();
+    }
+  }, [activeTab, loadSessions]);
+
+  useEffect(() => {
+    function handleAssistantUi(event) {
+      const action = event.detail || {};
+
+      if (action.tab === "security" || action.type === "OPEN_SETTINGS_TAB") {
+        setActiveTab("security");
+      }
+
+      if (action.type === "OPEN_MODAL" && action.modal) {
+        setActiveTab("security");
+        setSecurityModal(action.modal);
+      }
+    }
+
+    window.addEventListener("pixroom:assistant-ui", handleAssistantUi);
+    return () => window.removeEventListener("pixroom:assistant-ui", handleAssistantUi);
+  }, []);
+
+  function closeSecurityModal() {
+    setSecurityModal(null);
+    setSecurityError("");
+    setTwoFactorSetup(null);
+    setPasswordForm({ currentPassword: "", newPassword: "", confirmPassword: "" });
+    setTwoFactorForm({ currentPassword: "", otpCode: "" });
+  }
+
+  async function handleChangePassword(event) {
+    event.preventDefault();
+
+    try {
+      setIsSecuritySaving(true);
+      setSecurityError("");
+      const response = await api.security.changePassword(token, passwordForm);
+      setSecurityMessage(response.message);
+      setSecurityState((current) => ({ ...current, lastPasswordUpdate: "just now" }));
+      setPasswordForm({ currentPassword: "", newPassword: "", confirmPassword: "" });
+      setSecurityModal(null);
+    } catch (saveError) {
+      setSecurityError(saveError.message);
+    } finally {
+      setIsSecuritySaving(false);
+    }
+  }
+
+  async function handleStartTwoFactor(event) {
+    event.preventDefault();
+
+    try {
+      setIsSecuritySaving(true);
+      setSecurityError("");
+      const response = await api.security.setupTwoFactor(token, { currentPassword: twoFactorForm.currentPassword });
+      setTwoFactorSetup(response);
+      setTwoFactorForm((current) => ({ ...current, currentPassword: "" }));
+    } catch (saveError) {
+      setSecurityError(saveError.message);
+    } finally {
+      setIsSecuritySaving(false);
+    }
+  }
+
+  async function handleVerifyTwoFactor(event) {
+    event.preventDefault();
+
+    try {
+      setIsSecuritySaving(true);
+      setSecurityError("");
+      const response = await api.security.verifyTwoFactor(token, { otpCode: twoFactorForm.otpCode });
+      setSecurityMessage(response.message);
+      setSecurityState((current) => ({ ...current, has2FA: true }));
+      closeSecurityModal();
+    } catch (saveError) {
+      setSecurityError(saveError.message);
+    } finally {
+      setIsSecuritySaving(false);
+    }
+  }
+
+  async function handleDisableTwoFactor(event) {
+    event.preventDefault();
+
+    try {
+      setIsSecuritySaving(true);
+      setSecurityError("");
+      const response = await api.security.disableTwoFactor(token, twoFactorForm);
+      setSecurityMessage(response.message);
+      setSecurityState((current) => ({ ...current, has2FA: false }));
+      closeSecurityModal();
+    } catch (saveError) {
+      setSecurityError(saveError.message);
+    } finally {
+      setIsSecuritySaving(false);
+    }
+  }
+
+  async function handleRevokeSession(sessionId) {
+    try {
+      setSecurityError("");
+      const response = await api.security.revokeSession(token, sessionId);
+      setSecurityMessage(response.message);
+      await loadSessions();
+    } catch (revokeError) {
+      setSecurityError(revokeError.message);
+    }
+  }
 
   async function saveProfile(payload, successMessage) {
     try {
@@ -651,10 +807,21 @@ export function SettingsPage() {
 
           <div className="mt-6 space-y-4">
             <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4">
-              <p className="font-medium text-slate-900">Password updates</p>
-              <p className="mt-1 text-sm text-slate-500">
-                Last changed {securityState.lastPasswordUpdate}.
-              </p>
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <p className="font-medium text-slate-900">Password updates</p>
+                  <p className="mt-1 text-sm text-slate-500">
+                    Last changed {securityState.lastPasswordUpdate}.
+                  </p>
+                </div>
+                <button
+                  className="app-btn-primary inline-flex h-11 items-center justify-center px-4 text-sm"
+                  onClick={() => setSecurityModal("CHANGE_PASSWORD")}
+                  type="button"
+                >
+                  Change
+                </button>
+              </div>
             </div>
 
             <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4">
@@ -673,9 +840,7 @@ export function SettingsPage() {
                       ? "bg-emerald-100 text-emerald-800 hover:bg-emerald-200"
                       : "app-btn-primary"
                   }`}
-                  onClick={() =>
-                    setSecurityState((current) => ({ ...current, has2FA: !current.has2FA }))
-                  }
+                  onClick={() => setSecurityModal(securityState.has2FA ? "DISABLE_2FA" : "ENABLE_2FA")}
                   type="button"
                 >
                   {securityState.has2FA ? "Disable" : "Enable"}
@@ -699,28 +864,37 @@ export function SettingsPage() {
           </div>
 
           <div className="mt-6 space-y-3">
-            {[
-              { device: "MacBook Pro - Chrome", location: "Tunis, TN", active: true },
-              { device: "iPhone 15 - Safari", location: "Tunis, TN", active: false },
-              { device: "Windows PC - Edge", location: "Sfax, TN", active: false },
-            ].map((session) => (
+            {sessions.map((session) => (
               <div
-                key={session.device}
-                className="flex items-center justify-between rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4"
+                key={session.id}
+                className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div>
                   <p className="font-medium text-slate-900">{session.device}</p>
                   <p className="text-sm text-slate-500">{session.location}</p>
+                  <p className="mt-1 text-xs text-slate-400">Last active {session.lastActiveAt}</p>
                 </div>
-                <span
-                  className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                    session.active ? "bg-emerald-50 text-emerald-700" : "bg-slate-200 text-slate-700"
-                  }`}
-                >
-                  {session.active ? "Current session" : "Recent session"}
-                </span>
+                <div className="flex items-center gap-2">
+                  <span
+                    className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                      session.current ? "bg-emerald-50 text-emerald-700" : "bg-slate-200 text-slate-700"
+                    }`}
+                  >
+                    {session.current ? "Current session" : "Recent session"}
+                  </span>
+                  {!session.current ? (
+                    <button className="app-btn-secondary h-9 px-3 text-xs" onClick={() => handleRevokeSession(session.id)} type="button">
+                      Revoke
+                    </button>
+                  ) : null}
+                </div>
               </div>
             ))}
+            {!sessions.length ? (
+              <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4 text-sm text-slate-500">
+                No active sessions found.
+              </div>
+            ) : null}
           </div>
         </SectionCard>
       </div>
@@ -896,7 +1070,7 @@ export function SettingsPage() {
               {[
                 ["Plan", appUser.plan],
                 ["Status", appUser.billingStatus],
-                ["Private rooms", appUser.plan === "Starter" ? "Upgrade required" : "Included"],
+                ["Private rooms", appUser.plan === "Standard User" ? "Upgrade required" : "Included"],
                 ["AI assistant", appUser.canUseAssistant ? "Included" : "Upgrade required"],
               ].map(([label, value]) => (
                 <div key={label} className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4">
@@ -933,7 +1107,7 @@ export function SettingsPage() {
           highlighted
           onAction={() => setActiveTab("subscription")}
           plan={isPhotographer ? "Photographer Pro" : "Premium access"}
-          price={isPhotographer ? "18 DT" : "12 DT"}
+          price={isPhotographer ? "99 DT" : "49 DT"}
           status={isPhotographer ? "Professional tools unlocked" : "Recommended for active room sharing"}
         />
       </div>
@@ -986,15 +1160,119 @@ export function SettingsPage() {
           {message}
         </div>
       ) : null}
+      {securityMessage ? (
+        <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+          {securityMessage}
+        </div>
+      ) : null}
       {error ? (
         <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
           {error}
+        </div>
+      ) : null}
+      {securityError ? (
+        <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+          {securityError}
         </div>
       ) : null}
 
       <SettingsTabs activeTab={activeTab} onChange={setActiveTab} tabs={settingsTabs} />
 
       {tabContent[activeTab]}
+
+      {securityModal === "CHANGE_PASSWORD" ? (
+        <SecurityModal onClose={closeSecurityModal} title="Change password">
+          <form className="mt-6 space-y-4" onSubmit={handleChangePassword}>
+            <Field
+              autoComplete="current-password"
+              label="Current password"
+              onChange={(event) => setPasswordForm((current) => ({ ...current, currentPassword: event.target.value }))}
+              type="password"
+              value={passwordForm.currentPassword}
+            />
+            <Field
+              autoComplete="new-password"
+              label="New password"
+              onChange={(event) => setPasswordForm((current) => ({ ...current, newPassword: event.target.value }))}
+              type="password"
+              value={passwordForm.newPassword}
+            />
+            <Field
+              autoComplete="new-password"
+              label="Confirm new password"
+              onChange={(event) => setPasswordForm((current) => ({ ...current, confirmPassword: event.target.value }))}
+              type="password"
+              value={passwordForm.confirmPassword}
+            />
+            <p className="text-sm leading-6 text-slate-500">Passwords are submitted directly to the secure backend form, not through AI chat.</p>
+            <button className="app-btn-primary h-11 px-5 text-sm" disabled={isSecuritySaving} type="submit">
+              {isSecuritySaving ? "Updating..." : "Update password"}
+            </button>
+          </form>
+        </SecurityModal>
+      ) : null}
+
+      {securityModal === "ENABLE_2FA" ? (
+        <SecurityModal onClose={closeSecurityModal} title="Enable two-factor authentication">
+          {!twoFactorSetup ? (
+            <form className="mt-6 space-y-4" onSubmit={handleStartTwoFactor}>
+              <Field
+                autoComplete="current-password"
+                label="Current password"
+                onChange={(event) => setTwoFactorForm((current) => ({ ...current, currentPassword: event.target.value }))}
+                type="password"
+                value={twoFactorForm.currentPassword}
+              />
+              <p className="text-sm leading-6 text-slate-500">Enter your password here to generate a setup key. Do not send passwords in AI chat.</p>
+              <button className="app-btn-primary h-11 px-5 text-sm" disabled={isSecuritySaving} type="submit">
+                {isSecuritySaving ? "Starting..." : "Generate setup key"}
+              </button>
+            </form>
+          ) : (
+            <form className="mt-6 space-y-4" onSubmit={handleVerifyTwoFactor}>
+              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">Setup key</p>
+                <p className="mt-2 break-all font-mono text-sm text-slate-900">{twoFactorSetup.setupKey}</p>
+              </div>
+              <Field
+                autoComplete="one-time-code"
+                label="Authenticator code"
+                onChange={(event) => setTwoFactorForm((current) => ({ ...current, otpCode: event.target.value }))}
+                inputMode="numeric"
+                value={twoFactorForm.otpCode}
+              />
+              <button className="app-btn-primary h-11 px-5 text-sm" disabled={isSecuritySaving} type="submit">
+                {isSecuritySaving ? "Verifying..." : "Verify and enable"}
+              </button>
+            </form>
+          )}
+        </SecurityModal>
+      ) : null}
+
+      {securityModal === "DISABLE_2FA" ? (
+        <SecurityModal onClose={closeSecurityModal} title="Disable two-factor authentication">
+          <form className="mt-6 space-y-4" onSubmit={handleDisableTwoFactor}>
+            <Field
+              autoComplete="current-password"
+              label="Current password"
+              onChange={(event) => setTwoFactorForm((current) => ({ ...current, currentPassword: event.target.value }))}
+              type="password"
+              value={twoFactorForm.currentPassword}
+            />
+            <Field
+              autoComplete="one-time-code"
+              label="Authenticator code"
+              onChange={(event) => setTwoFactorForm((current) => ({ ...current, otpCode: event.target.value }))}
+              inputMode="numeric"
+              value={twoFactorForm.otpCode}
+            />
+            <p className="text-sm leading-6 text-slate-500">These values go only to the secure backend form. Do not send them in AI chat.</p>
+            <button className="app-btn-primary h-11 px-5 text-sm" disabled={isSecuritySaving} type="submit">
+              {isSecuritySaving ? "Disabling..." : "Disable 2FA"}
+            </button>
+          </form>
+        </SecurityModal>
+      ) : null}
     </div>
   );
 }

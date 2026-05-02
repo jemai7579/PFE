@@ -17,11 +17,11 @@ export const getBillingSummary = asyncHandler(async (req, res) => {
 export const selectPlan = asyncHandler(async (req, res) => {
   const { plan } = req.body;
 
-  if (!["free", "premium", "photographer"].includes(plan)) {
+  if (!["standard", "premium", "photographer"].includes(plan)) {
     throw new AppError("Invalid plan selection.");
   }
 
-  const nextRole = plan === "photographer" ? "photographer" : req.user.role === "photographer" ? "photographer" : "user";
+  const nextRole = plan === "photographer" ? "photographer" : "user";
   const subscription = resolveSubscription(nextRole, plan);
 
   const user = await User.findById(req.user._id);

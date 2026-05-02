@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Camera, ChevronDown, Lock, Users } from "lucide-react";
+import { Camera, ChevronDown, Lock, LockKeyhole, Users } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
 import { api } from "../../lib/api";
@@ -15,15 +15,17 @@ const eventTypes = [
   "Other",
 ];
 
-function ChoiceCard({ active, description, icon: Icon, onClick, title }) {
+function ChoiceCard({ active, description, disabled = false, icon: Icon, onClick, title }) {
   return (
     <button
       className={[
         "rounded-[28px] border p-5 text-left transition",
+        disabled ? "cursor-not-allowed opacity-70" : "",
         active
           ? "border-orange-300 bg-orange-50 shadow-[0_18px_40px_rgba(249,115,22,0.08)]"
           : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50",
       ].join(" ")}
+      disabled={disabled}
       onClick={onClick}
       type="button"
     >
@@ -37,14 +39,15 @@ function ChoiceCard({ active, description, icon: Icon, onClick, title }) {
 }
 
 export function CreateRoomPage() {
-  const { token } = useAuth();
+  const { token, user } = useAuth();
   const navigate = useNavigate();
+  const canCreatePrivateRooms = Boolean(user?.features?.canCreatePrivateRooms);
   const [form, setForm] = useState({
     title: "",
     eventType: "",
     description: "",
     eventDate: "",
-    visibility: "private",
+    visibility: canCreatePrivateRooms ? "private" : "public",
     inviteTiming: "now",
     photographerTiming: "later",
   });
@@ -156,10 +159,15 @@ export function CreateRoomPage() {
             <div className="grid gap-4 sm:grid-cols-2">
               <ChoiceCard
                 active={form.visibility === "private"}
-                description="Only invited people can join. Best for personal events."
+                description={
+                  canCreatePrivateRooms
+                    ? "Only invited people can join. Best for personal events."
+                    : "Premium users can unlock private rooms and advanced privacy controls."
+                }
+                disabled={!canCreatePrivateRooms}
                 icon={Lock}
                 onClick={() => setForm((current) => ({ ...current, visibility: "private" }))}
-                title="Private room"
+                title={canCreatePrivateRooms ? "Private room" : "Private room locked"}
               />
               <ChoiceCard
                 active={form.visibility === "public"}
@@ -169,6 +177,16 @@ export function CreateRoomPage() {
                 title="Public room"
               />
             </div>
+            {!canCreatePrivateRooms ? (
+              <button
+                className="mt-4 inline-flex items-center gap-2 rounded-2xl border border-orange-200 bg-orange-50 px-4 py-3 text-sm font-semibold text-orange-700 transition hover:bg-orange-100"
+                onClick={() => navigate("/app/billing?plan=premium")}
+                type="button"
+              >
+                <LockKeyhole className="h-4 w-4" />
+                Upgrade to Premium for private rooms
+              </button>
+            ) : null}
           </div>
 
           <button

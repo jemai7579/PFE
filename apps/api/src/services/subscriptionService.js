@@ -1,13 +1,20 @@
 export function getPlanFeatures(user) {
-  const plan = user.subscriptionPlan;
+  const plan = user.subscriptionPlan === "free" ? "standard" : user.subscriptionPlan;
   const isPremium = plan === "premium" || plan === "photographer";
+  const isPhotographerPro = plan === "photographer";
 
   return {
     plan,
     isPremium,
+    isPhotographerPro,
     canUseAssistant: isPremium,
     canCreatePrivateRooms: isPremium,
-    roomLimit: plan === "free" ? 8 : null,
+    canUseAdvancedPrivacyControls: isPremium,
+    canUseAdvancedInvitationManagement: isPremium,
+    canUsePhotographerTools: isPhotographerPro,
+    canManageBookingRequests: isPhotographerPro,
+    canAccessMarketplace: true,
+    roomLimit: plan === "standard" ? 8 : null,
   };
 }
 
@@ -16,8 +23,8 @@ export function resolveSubscription(role, requestedPlan) {
     return {
       role: "photographer",
       subscriptionPlan: "photographer",
-      subscriptionStatus: "trial",
-      trialEndsAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+      subscriptionStatus: "active",
+      trialEndsAt: null,
     };
   }
 
@@ -32,8 +39,8 @@ export function resolveSubscription(role, requestedPlan) {
 
   return {
     role: "user",
-    subscriptionPlan: "free",
-    subscriptionStatus: "inactive",
+    subscriptionPlan: "standard",
+    subscriptionStatus: "active",
     trialEndsAt: null,
   };
 }

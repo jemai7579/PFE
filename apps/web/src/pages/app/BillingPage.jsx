@@ -66,7 +66,7 @@ export function BillingPage() {
         subscriptionStatus: data.subscription.status,
         trialEndsAt: data.subscription.trialEndsAt,
         features: data.subscription.features,
-        role: plan === "photographer" ? "photographer" : user.role,
+        role: plan === "photographer" ? "photographer" : "user",
       });
       setMessage(`Your workspace is now on the ${plan} plan.`);
     } catch (selectError) {
@@ -79,29 +79,26 @@ export function BillingPage() {
   }
 
   return (
-    <div className="page-grid">
-      <section className="panel hero-panel">
-        <span className="eyebrow">Subscription</span>
-        <h2>{summary?.plan} plan access</h2>
-        <p>
-          Status: {summary?.status}
-          {summary?.trialEndsAt ? ` • Trial ends ${new Date(summary.trialEndsAt).toLocaleDateString()}` : ""}
-        </p>
-        <p>
-          Choose the plan that matches your room privacy needs, upload volume, and photographer
-          workflow.
+    <div className="space-y-6 lg:space-y-8">
+      <section className="rounded-[32px] border border-white/80 bg-white/90 p-6 shadow-[0_22px_55px_rgba(15,23,42,0.06)] sm:p-8">
+        <span className="inline-flex rounded-full border border-orange-200 bg-orange-50 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-orange-700">
+          Subscription
+        </span>
+        <h2 className="mt-4 text-3xl font-semibold tracking-tight text-slate-950">{summary?.plan} plan access</h2>
+        <p className="mt-3 max-w-3xl text-sm leading-7 text-slate-500">
+          Status: {summary?.status}. Choose the plan that matches your rooms, AI, privacy, and photographer workflow.
         </p>
       </section>
 
       <StatusBanner type="success">{message}</StatusBanner>
       <StatusBanner type="error">{error}</StatusBanner>
 
-      <div className="pricing-grid">
+      <div className="grid gap-5 lg:grid-cols-3">
         {pricingPlans.map((plan) => (
-          <div key={plan.plan} className="pricing-action-card">
+          <div key={plan.plan} className="flex flex-col gap-3">
             <PricingCard {...plan} />
             <button
-              className="button button--ghost"
+              className="app-btn-secondary h-11 px-4 text-sm disabled:cursor-not-allowed disabled:opacity-60"
               disabled={summary?.plan === plan.plan}
               onClick={() => handleSelectPlan(plan.plan)}
               type="button"

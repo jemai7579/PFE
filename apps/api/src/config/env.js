@@ -16,6 +16,6 @@ export const env = {
   port: Number(process.env.PORT || 4000),
   mongoUri: process.env.MONGO_URI || "mongodb://127.0.0.1:27017/pixroom-plus",
   clientUrl: process.env.CLIENT_URL || "http://localhost:5173",
-  jwtSecret: process.env.JWT_SECRET || "replace-this-in-production",
+  jwtSecret: process.env.JWT_SECRET,
   openAiApiKey: process.env.OPENAI_API_KEY || "",
 };

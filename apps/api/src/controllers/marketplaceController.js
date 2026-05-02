@@ -1,6 +1,7 @@
 import { User } from "../models/User.js";
 import { BookingRequest } from "../models/BookingRequest.js";
 import { PhotographerInterest } from "../models/PhotographerInterest.js";
+import { getPlanFeatures } from "../services/subscriptionService.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { AppError } from "../utils/appError.js";
 
@@ -312,6 +313,11 @@ export const listMyBookingRequests = asyncHandler(async (req, res) => {
 
 export const updateBookingRequestStatus = asyncHandler(async (req, res) => {
   const { status } = req.body;
+
+  if (!getPlanFeatures(req.user).canManageBookingRequests) {
+    throw new AppError("Photographer tools are available only for Photographer Pro accounts.", 403);
+  }
+
   const bookingRequest = await BookingRequest.findById(req.params.requestId)
     .populate("client", "name email")
     .populate("photographer", "name email photographerProfile");

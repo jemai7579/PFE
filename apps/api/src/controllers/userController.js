@@ -1,6 +1,7 @@
 import { User } from "../models/User.js";
 import { getPlanFeatures } from "../services/subscriptionService.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
+import { AppError } from "../utils/appError.js";
 
 export const updateProfile = asyncHandler(async (req, res) => {
   const {
@@ -24,6 +25,27 @@ export const updateProfile = asyncHandler(async (req, res) => {
   } = req.body;
 
   const user = await User.findById(req.user._id);
+  const photographerFields = [
+    city,
+    location,
+    bio,
+    specialties,
+    displayName,
+    priceRange,
+    portfolioImages,
+    rating,
+    reviewCount,
+    isAvailable,
+    profilePhoto,
+    servicePackages,
+    availabilityLabel,
+    bookingPreferences,
+    communicationPreferences,
+  ];
+
+  if (photographerFields.some((value) => value !== undefined) && !getPlanFeatures(user).canUsePhotographerTools) {
+    throw new AppError("Photographer tools are available only for Photographer Pro accounts.", 403);
+  }
 
   if (name) {
     user.name = name.trim();

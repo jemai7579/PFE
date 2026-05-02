@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { RoomCard } from "../../components/RoomCard";
 import { useAuth } from "../../hooks/useAuth";
@@ -11,32 +11,32 @@ export function RoomsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    let ignore = false;
+  const loadRooms = useCallback(async () => {
+    try {
+      const data = await api.rooms.list(token);
+      setRooms(data.rooms);
+      setError("");
+    } catch (loadError) {
+      setError(loadError.message);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [token]);
 
-    async function loadRooms() {
-      try {
-        const data = await api.rooms.list(token);
-        if (!ignore) {
-          setRooms(data.rooms);
-        }
-      } catch (loadError) {
-        if (!ignore) {
-          setError(loadError.message);
-        }
-      } finally {
-        if (!ignore) {
-          setIsLoading(false);
-        }
+  useEffect(() => {
+    loadRooms();
+  }, [loadRooms]);
+
+  useEffect(() => {
+    function handleAssistantRefresh(event) {
+      if (event.detail?.refresh?.includes("rooms")) {
+        loadRooms();
       }
     }
 
-    loadRooms();
-
-    return () => {
-      ignore = true;
-    };
-  }, [token]);
+    window.addEventListener("pixroom:assistant-refresh", handleAssistantRefresh);
+    return () => window.removeEventListener("pixroom:assistant-refresh", handleAssistantRefresh);
+  }, [loadRooms]);
 
   if (isLoading) {
     return <div className="page-state">Loading rooms...</div>;

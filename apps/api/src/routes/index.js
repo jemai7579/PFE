@@ -6,6 +6,7 @@ import { invitationRoutes } from "./invitationRoutes.js";
 import { marketplaceRoutes } from "./marketplaceRoutes.js";
 import { photographerRoutes } from "./photographerRoutes.js";
 import { roomRoutes } from "./roomRoutes.js";
+import { securityRoutes } from "./securityRoutes.js";
 import { socialRoutes } from "./socialRoutes.js";
 import { userRoutes } from "./userRoutes.js";
 
@@ -23,6 +24,7 @@ router.use("/auth", authRoutes);
 router.use("/users", userRoutes);
 router.use("/social", socialRoutes);
 router.use("/rooms", roomRoutes);
+router.use("/security", securityRoutes);
 router.use("/photographer", photographerRoutes);
 router.use("/invitations", invitationRoutes);
 router.use("/billing", billingRoutes);

@@ -11,16 +11,16 @@ Available roles
 - Admin: there is no separate admin account role in the current PixRoom+ implementation. Rooms can have owners and admins internally, but the visible account roles are user and photographer.
 
 Plans and access
-- Free/Starter users can create public rooms and use core room sharing features.
-- Premium users can create private rooms and use the AI Assistant.
-- Photographer accounts use the Photographer plan, can use the AI Assistant, and have photographer-specific dashboard, portfolio, availability, services, and request pages.
-- If a user asks for a feature that belongs to a paid plan, explain that it may require Premium or Photographer access.
+- Standard User accounts can create basic event rooms, invite friends and guests, upload/share/download photos, comment in rooms, browse photographers, and send booking requests.
+- Premium User accounts include Standard features plus private rooms, unlimited room creation, advanced privacy controls, better invitation management, and the AI Assistant.
+- Photographer Pro accounts include photographer-specific dashboard, portfolio, availability, services, marketplace visibility, booking request management, client event room workflows, and premium room tools.
+- If a user asks for a feature that belongs to a paid plan, explain that Premium User unlocks AI/private rooms and Photographer Pro unlocks photographer tools.
 
 Rooms and event galleries
 - Users can create a room for an event from the room creation page.
 - A room has a title, optional description, optional event date, visibility, and a generated room code.
 - Room visibility can be public or private.
-- Private rooms require a Premium or Photographer plan.
+- Private rooms require a Premium User or Photographer Pro plan.
 - Users can join a room by entering a room code.
 - Public rooms can be accessed more openly through the room code.
 - Private rooms are meant for controlled access through invitations and room membership.

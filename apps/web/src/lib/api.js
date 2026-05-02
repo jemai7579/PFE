@@ -196,6 +196,26 @@ export const api = {
       return request("/users/profile", { method: "PATCH", token, body: payload });
     },
   },
+  security: {
+    changePassword(token, payload) {
+      return request("/security/change-password", { method: "POST", token, body: payload });
+    },
+    setupTwoFactor(token, payload) {
+      return request("/security/2fa/setup", { method: "POST", token, body: payload });
+    },
+    verifyTwoFactor(token, payload) {
+      return request("/security/2fa/verify", { method: "POST", token, body: payload });
+    },
+    disableTwoFactor(token, payload) {
+      return request("/security/2fa/disable", { method: "POST", token, body: payload });
+    },
+    listSessions(token) {
+      return request("/security/sessions", { token });
+    },
+    revokeSession(token, sessionId) {
+      return request(`/security/sessions/${sessionId}`, { method: "DELETE", token });
+    },
+  },
   social: {
     searchUsers(token, query) {
       return request(`/social/users/search${buildQuery({ q: query })}`, { token });

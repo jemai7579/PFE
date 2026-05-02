@@ -114,6 +114,7 @@ export function AppLayout() {
   const [assistantMessages, setAssistantMessages] = useState(() => getStoredMessages());
   const [assistantError, setAssistantError] = useState("");
   const [isAssistantSending, setIsAssistantSending] = useState(false);
+  const [pendingAssistantAction, setPendingAssistantAction] = useState(null);
   const appUser = buildAppUser(user);
 
   const pageMeta = useMemo(() => getPageMeta(location.pathname, appUser), [appUser, location.pathname]);
@@ -146,6 +147,7 @@ export function AppLayout() {
     setAssistantMessages([]);
     setAssistantError("");
     setAssistantInput("");
+    setPendingAssistantAction(null);
     window.localStorage.removeItem(ASSISTANT_STORAGE_KEY);
     window.sessionStorage.removeItem(ASSISTANT_STORAGE_KEY);
   }
@@ -197,9 +199,32 @@ export function AppLayout() {
         buildAssistantPayload(nextMessage, {
           appUser,
           currentPage: window.location.pathname,
+          pendingAction: pendingAssistantAction,
           user,
         }),
       );
+      setPendingAssistantAction(data.pendingAction || null);
+      if (data.refresh?.length) {
+        window.dispatchEvent(new CustomEvent("pixroom:assistant-refresh", { detail: { refresh: data.refresh } }));
+      }
+      if (data.uiAction) {
+        window.dispatchEvent(new CustomEvent("pixroom:assistant-ui", { detail: data.uiAction }));
+
+        if (data.uiAction.type === "OPEN_SETTINGS_TAB" || data.uiAction.tab === "security") {
+          navigate("/app/settings", {
+            state: {
+              settingsTab: data.uiAction.tab || "security",
+              securityModal: data.uiAction.modal || null,
+            },
+          });
+        }
+      }
+
+      if (data.result?.clearConversation) {
+        setAssistantMessages([createMessage("assistant", data.reply)]);
+        return;
+      }
+
       setAssistantMessages((current) => [...current, createMessage("assistant", data.reply)]);
     } catch (chatError) {
       setAssistantError(chatError.message);

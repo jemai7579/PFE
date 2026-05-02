@@ -13,7 +13,7 @@ export function RegisterPage() {
   const { register } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const selectedPlan = searchParams.get("plan") || "free";
+  const selectedPlan = searchParams.get("plan") || "standard";
   const initialRole = selectedPlan === "photographer" ? "photographer" : "user";
   const [form, setForm] = useState({
     name: "",
@@ -31,7 +31,7 @@ export function RegisterPage() {
       return "photographer";
     }
 
-    return form.plan === "photographer" ? "free" : form.plan;
+    return form.plan === "photographer" ? "standard" : form.plan;
   }, [form.plan, form.role]);
 
   function handleChange(event) {
@@ -44,7 +44,7 @@ export function RegisterPage() {
       }
 
       if (name === "role" && value === "user" && current.plan === "photographer") {
-        next.plan = "free";
+        next.plan = "standard";
       }
 
       return next;
@@ -101,9 +101,9 @@ export function RegisterPage() {
         </p>
       }
       highlights={[
-        "Normal users can join rooms, review invitations, and upload when allowed.",
-        "Photographers can create rooms, organize collections, and deliver galleries professionally.",
-        "Premium plans unlock private rooms, stronger sharing controls, and AI-assisted workflows.",
+        "Standard users can create event rooms, invite friends, and share photos.",
+        "Premium users unlock private rooms, advanced privacy, and AI-assisted workflows.",
+        "Photographer Pro accounts get marketplace visibility, portfolios, and booking requests.",
       ]}
       title="Create your PixRoom+ experience."
     >
@@ -202,9 +202,9 @@ export function RegisterPage() {
               onChange={handleChange}
               value={effectivePlan}
             >
-              <option value="free">Freemium</option>
-              <option value="premium">Premium</option>
-              <option value="photographer">Photographer</option>
+              <option value="standard">Standard User - 19 DT/month</option>
+              <option value="premium">Premium User - 49 DT/month</option>
+              <option value="photographer">Photographer Pro - 99 DT/month</option>
             </select>
           </label>
         </div>

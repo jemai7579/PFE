@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Bookmark,
   CalendarDays,
@@ -223,34 +223,42 @@ export function MarketplacePage() {
   const [error, setError] = useState("");
   const [bookingError, setBookingError] = useState("");
 
+  const loadMarketplace = useCallback(async () => {
+    try {
+      setError("");
+      const [discoverData, savedData, skippedData, bookingData] = await fetchMarketplaceData(token, filters);
+
+      setPhotographers(discoverData.photographers);
+      setSavedPhotographers(savedData.photographers);
+      setSkippedPhotographers(skippedData.skipped);
+      setBookingRequests(bookingData.bookingRequests);
+      setIsLoading(false);
+    } catch (loadError) {
+      setError(loadError.message);
+      setIsLoading(false);
+    }
+  }, [filters, token]);
+
   useEffect(() => {
-    let ignore = false;
-
-    const timeoutId = window.setTimeout(async () => {
-      try {
-        setError("");
-        const [discoverData, savedData, skippedData, bookingData] = await fetchMarketplaceData(token, filters);
-
-        if (!ignore) {
-          setPhotographers(discoverData.photographers);
-          setSavedPhotographers(savedData.photographers);
-          setSkippedPhotographers(skippedData.skipped);
-          setBookingRequests(bookingData.bookingRequests);
-          setIsLoading(false);
-        }
-      } catch (loadError) {
-        if (!ignore) {
-          setError(loadError.message);
-          setIsLoading(false);
-        }
-      }
-    }, 250);
+    const timeoutId = window.setTimeout(loadMarketplace, 250);
 
     return () => {
-      ignore = true;
       window.clearTimeout(timeoutId);
     };
-  }, [filters, token]);
+  }, [loadMarketplace]);
+
+  useEffect(() => {
+    function handleAssistantRefresh(event) {
+      const refresh = event.detail?.refresh || [];
+
+      if (refresh.includes("photographers") || refresh.includes("bookings")) {
+        loadMarketplace();
+      }
+    }
+
+    window.addEventListener("pixroom:assistant-refresh", handleAssistantRefresh);
+    return () => window.removeEventListener("pixroom:assistant-refresh", handleAssistantRefresh);
+  }, [loadMarketplace]);
 
   const pendingBookingRequests = useMemo(
     () => bookingRequests.filter((request) => request.status === "pending"),

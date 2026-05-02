@@ -200,7 +200,7 @@ export const createRoom = asyncHandler(async (req, res) => {
   const features = getPlanFeatures(req.user);
 
   if (visibility === "private" && !features.canCreatePrivateRooms) {
-    throw new AppError("Private rooms require a premium or photographer plan.", 403);
+    throw new AppError("This feature is available in Premium. Upgrade to unlock AI assistant and private rooms.", 403);
   }
 
   if (features.roomLimit) {
@@ -211,7 +211,7 @@ export const createRoom = asyncHandler(async (req, res) => {
     });
 
     if (roomCount >= features.roomLimit) {
-      throw new AppError("You have reached your monthly free room limit.", 403);
+      throw new AppError("Standard includes basic room creation. Upgrade to Premium for unlimited room creation.", 403);
     }
   }
 
@@ -701,7 +701,11 @@ export const invitePhotographerToRoom = asyncHandler(async (req, res) => {
 
 export const getPhotographerInvitations = asyncHandler(async (req, res) => {
   if (req.user.role !== "photographer") {
-    throw new AppError("You are not allowed to do this action", 403);
+    throw new AppError("Photographer tools are available only for Photographer Pro accounts.", 403);
+  }
+
+  if (!getPlanFeatures(req.user).canUsePhotographerTools) {
+    throw new AppError("Photographer tools are available only for Photographer Pro accounts.", 403);
   }
 
   const invitations = await RoomInvitation.find({ invitee: req.user._id })

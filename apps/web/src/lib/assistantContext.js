@@ -54,12 +54,13 @@ export function getAssistantSuggestions(pathname, userRole) {
   ];
 }
 
-export function buildAssistantPayload(message, { currentPage, user, appUser } = {}) {
+export function buildAssistantPayload(message, { currentPage, pendingAction, user, appUser } = {}) {
   return {
     message,
     currentPage:
       currentPage ||
       (typeof window !== "undefined" ? window.location.pathname : "Not provided"),
+    pendingAction: pendingAction || null,
     userRole: user?.role || appUser?.role || "",
     userPlan: user?.subscriptionPlan || appUser?.plan || "",
   };

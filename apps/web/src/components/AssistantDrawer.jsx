@@ -101,7 +101,7 @@ export function AssistantDrawer({
               <div>
                 <p className="font-semibold">Assistant access is not active on this plan.</p>
                 <p className="mt-2 leading-6 text-amber-800">
-                  Upgrade to Premium or Photographer to get AI help for rooms, sharing, and client delivery.
+                  Upgrade to Premium User or Photographer Pro to get AI help for rooms, sharing, and client delivery.
                 </p>
               </div>
             </div>

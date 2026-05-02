@@ -26,12 +26,15 @@ function sanitizeUser(user) {
       bookingPreferences: photographerProfile.bookingPreferences || "",
       communicationPreferences: photographerProfile.communicationPreferences || "",
     },
+    twoFactor: {
+      enabled: Boolean(user.twoFactor?.enabled),
+    },
     features: getPlanFeatures(user),
   };
 }
 
 export const register = asyncHandler(async (req, res) => {
-  const { name, email, password, role = "user", plan = "free" } = req.body;
+  const { name, email, password, role = "user", plan = "standard" } = req.body;
 
   if (!name || !email || !password) {
     throw new AppError("Name, email, and password are required.");

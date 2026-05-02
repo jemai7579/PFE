@@ -101,6 +101,17 @@ const userSchema = new mongoose.Schema(
       type: String,
       required: true,
     },
+    twoFactor: {
+      enabled: {
+        type: Boolean,
+        default: false,
+      },
+      secret: {
+        type: String,
+        select: false,
+        default: "",
+      },
+    },
     role: {
       type: String,
       enum: ["user", "photographer"],
@@ -108,8 +119,8 @@ const userSchema = new mongoose.Schema(
     },
     subscriptionPlan: {
       type: String,
-      enum: ["free", "premium", "photographer"],
-      default: "free",
+      enum: ["free", "standard", "premium", "photographer"],
+      default: "standard",
     },
     subscriptionStatus: {
       type: String,

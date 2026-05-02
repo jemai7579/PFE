@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { StatusBanner } from "../../components/StatusBanner";
 import { useAuth } from "../../hooks/useAuth";
 import { api } from "../../lib/api";
@@ -9,10 +9,12 @@ import { buildAppUser } from "../../lib/mockAppData";
 export function AssistantPage() {
   const { token, user } = useAuth();
   const location = useLocation();
+  const navigate = useNavigate();
   const [message, setMessage] = useState("");
   const [reply, setReply] = useState("");
   const [error, setError] = useState("");
   const [isSending, setIsSending] = useState(false);
+  const [pendingAction, setPendingAction] = useState(null);
 
   const appUser = buildAppUser(user);
   const canUseAssistant = user.features?.canUseAssistant;
@@ -35,9 +37,26 @@ export function AssistantPage() {
         buildAssistantPayload(message, {
           appUser,
           currentPage: window.location.pathname,
+          pendingAction,
           user,
         }),
       );
+      setPendingAction(data.pendingAction || null);
+      if (data.refresh?.length) {
+        window.dispatchEvent(new CustomEvent("pixroom:assistant-refresh", { detail: { refresh: data.refresh } }));
+      }
+      if (data.uiAction) {
+        window.dispatchEvent(new CustomEvent("pixroom:assistant-ui", { detail: data.uiAction }));
+
+        if (data.uiAction.type === "OPEN_SETTINGS_TAB" || data.uiAction.tab === "security") {
+          navigate("/app/settings", {
+            state: {
+              settingsTab: data.uiAction.tab || "security",
+              securityModal: data.uiAction.modal || null,
+            },
+          });
+        }
+      }
       setReply(data.reply);
     } catch (chatError) {
       setError(chatError.message);
