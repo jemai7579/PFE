@@ -2,7 +2,7 @@ const planLabels = {
   free: "Standard User",
   standard: "Standard User",
   premium: "Premium User",
-  photographer: "Photographer Pro",
+  photographer: "Photographer",
 };
 
 const roleLabels = {
@@ -18,40 +18,45 @@ const subscriptionLabels = {
 };
 
 export const mockUser = {
-  fullName: "Hamza Jemai",
-  email: "hamza@pixroom.ai",
+  fullName: "PixRoom Member",
+  email: "",
   avatar: "",
-  plan: "Photographer Pro",
-  billingStatus: "Active",
-  companyName: "PixRoom Studio",
-  companyEmail: "hello@pixroom.ai",
-  phone: "+216 20 555 778",
-  address: "Lac 1, Tunis, Tunisia",
-  role: "photographer",
+  plan: "Standard User",
+  accountTypeStatus: "Active",
+  companyName: "",
+  companyEmail: "",
+  phone: "",
+  address: "",
+  role: "user",
 };
 
 export function buildAppUser(user) {
   const photographerProfile = user?.photographerProfile || {};
   const fullName = user?.fullName || user?.name || mockUser.fullName;
   const email = user?.email || mockUser.email;
-  const plan = planLabels[user?.subscriptionPlan] || user?.plan || mockUser.plan;
-  const billingStatus =
-    subscriptionLabels[user?.subscriptionStatus] || user?.billingStatus || mockUser.billingStatus;
-  const role = user?.role || mockUser.role;
+  const accountType = planLabels[user?.accountType || user?.subscriptionPlan] || user?.plan || mockUser.plan;
+  const accountTypeStatus =
+    subscriptionLabels[user?.subscriptionStatus] || user?.accountTypeStatus || mockUser.accountTypeStatus;
+  const platformRole = user?.role || mockUser.role;
+  const role = user?.accountType === "photographer" ? "photographer" : "user";
 
   return {
     fullName,
     firstName: fullName.split(" ")[0] || fullName,
     email,
     avatar: photographerProfile.profilePhoto || user?.avatar || mockUser.avatar,
-    plan,
-    billingStatus,
+    plan: accountType,
+    accountType,
+    billingStatus: accountTypeStatus,
+    accountTypeStatus,
     companyName: user?.companyName || mockUser.companyName,
     companyEmail: user?.companyEmail || email,
     phone: photographerProfile.phone || mockUser.phone,
     address: photographerProfile.location || user?.address || mockUser.address,
     role,
-    roleLabel: roleLabels[role] || "Member",
+    platformRole,
+    roleLabel: platformRole === "admin" ? roleLabels.admin : roleLabels[role] || "Member",
+    isPhotographer: role === "photographer",
     displayName: photographerProfile.displayName || fullName,
     bio: photographerProfile.bio || "",
     location: photographerProfile.location || photographerProfile.city || "",
@@ -66,7 +71,7 @@ export function buildAppUser(user) {
     bookingPreferences: photographerProfile.bookingPreferences || "",
     communicationPreferences: photographerProfile.communicationPreferences || "",
     canUseAssistant: Boolean(
-      user?.features?.canUseAssistant || user?.subscriptionPlan === "premium" || user?.subscriptionPlan === "photographer",
+      user?.features?.canUseAssistant || user?.accountType === "premium" || user?.accountType === "photographer",
     ),
     initials: fullName
       .split(" ")
@@ -79,10 +84,10 @@ export function buildAppUser(user) {
 
 export function buildDashboardData(appUser, liveDashboard) {
   const stats = {
-    roomsCount: liveDashboard?.stats?.roomsCount ?? 12,
-    uploadsCount: liveDashboard?.stats?.uploadsCount ?? 2846,
-    pendingInvites: liveDashboard?.stats?.pendingInvites ?? 18,
-    storageUsedGb: liveDashboard?.stats?.storageUsedGb ?? 182,
+    roomsCount: liveDashboard?.stats?.roomsCount ?? 0,
+    uploadsCount: liveDashboard?.stats?.uploadsCount ?? 0,
+    pendingInvites: liveDashboard?.stats?.pendingInvites ?? 0,
+    storageUsedGb: liveDashboard?.stats?.storageUsedGb ?? 0,
   };
 
   return {
@@ -92,28 +97,28 @@ export function buildDashboardData(appUser, liveDashboard) {
         key: "rooms",
         label: "Active rooms",
         value: stats.roomsCount,
-        change: "+3 rooms this week",
+        change: "Your accessible rooms",
         tone: "emerald",
       },
       {
         key: "uploads",
         label: "Recent uploads",
         value: stats.uploadsCount.toLocaleString(),
-        change: "+341 new photos this week",
+        change: "Photos shared in your rooms",
         tone: "sky",
       },
       {
         key: "invites",
         label: "Pending invitations",
         value: stats.pendingInvites,
-        change: "6 waiting for approval",
+        change: "Waiting for your response",
         tone: "violet",
       },
       {
         key: "storage",
         label: "Storage used",
         value: `${stats.storageUsedGb} GB`,
-        change: "73% of Premium capacity",
+        change: "Local storage tracking not enabled",
         tone: "amber",
       },
     ],
@@ -123,55 +128,18 @@ export function buildDashboardData(appUser, liveDashboard) {
       { label: "Review time", value: "4 min avg" },
     ],
     latestRooms:
-      liveDashboard?.rooms?.map((room, index) => ({
+      liveDashboard?.rooms?.map((room) => ({
         id: room.id,
         name: room.name,
         type: room.eventType || "Event room",
         status: room.visibility === "private" ? "Private" : "Live",
-        participants: room.membersCount ?? 18 + index * 4,
-        uploads: room.uploadsCount ?? room.uploads?.length ?? 120 + index * 36,
+        participants: room.membersCount ?? 0,
+        uploads: room.uploadsCount ?? room.uploads?.length ?? 0,
         visibility: room.visibility === "private" ? "Private gallery" : "Public join link",
-        code: room.code || `PX-${8210 + index}`,
-        updatedAt: room.updatedAt ? new Date(room.updatedAt).toLocaleDateString() : `${index + 1}h ago`,
+        code: room.code || "",
+        updatedAt: room.updatedAt ? new Date(room.updatedAt).toLocaleDateString() : "",
         href: `/app/rooms/${room.id}`,
-      })) ?? [
-        {
-          id: "room-1",
-          name: "Sofitel Launch Party",
-          type: "Brand activation",
-          status: "Live",
-          participants: 42,
-          uploads: 618,
-          visibility: "Public join link",
-          code: "PX-8210",
-          updatedAt: "12 min ago",
-          href: "/app/rooms",
-        },
-        {
-          id: "room-2",
-          name: "Yasmine Wedding Weekend",
-          type: "Wedding gallery",
-          status: "Private",
-          participants: 28,
-          uploads: 392,
-          visibility: "Private gallery",
-          code: "PX-9124",
-          updatedAt: "45 min ago",
-          href: "/app/rooms",
-        },
-        {
-          id: "room-3",
-          name: "Summit VIP Lounge",
-          type: "Corporate event",
-          status: "Live",
-          participants: 67,
-          uploads: 1048,
-          visibility: "Guest upload enabled",
-          code: "PX-7743",
-          updatedAt: "2h ago",
-          href: "/app/rooms",
-        },
-      ],
+      })) ?? [],
     recentUploads: [
       {
         title: "Cocktail entrance portraits",
@@ -223,11 +191,11 @@ export function buildDashboardData(appUser, liveDashboard) {
         "Access premium tools for branding, AI help, and higher storage.",
       ],
     },
-    subscription: {
-      plan: appUser.plan,
-      status: appUser.billingStatus,
-      privateRooms: appUser.plan === "Starter" ? "Upgrade required" : "Included",
-      assistant: appUser.canUseAssistant ? "Included" : "Upgrade required",
+    accountTypeSummary: {
+      accountType: appUser.accountType,
+      status: appUser.accountTypeStatus,
+      privateRooms: appUser.accountType === "Standard User" ? "Not included" : "Included",
+      assistant: appUser.canUseAssistant ? "Included" : "Not included",
     },
     team: {
       usedSeats: 4,
@@ -244,18 +212,16 @@ export function buildDashboardData(appUser, liveDashboard) {
 export const userSettingsTabs = [
   { id: "profile", label: "Profile" },
   { id: "security", label: "Security" },
-  { id: "invitations", label: "Invitations" },
-  { id: "privacy", label: "Friends & privacy" },
-  { id: "subscription", label: "Subscription" },
+  { id: "accountType", label: "Account Type" },
 ];
 
 export const photographerSettingsTabs = [
-  { id: "profile", label: "Photographer profile" },
+  { id: "profile", label: "Profile" },
   { id: "portfolio", label: "Portfolio visibility" },
-  { id: "services", label: "Services & pricing" },
+  { id: "services", label: "Services & packages" },
   { id: "availability", label: "Availability" },
   { id: "booking", label: "Booking preferences" },
   { id: "communication", label: "Communication" },
   { id: "security", label: "Security" },
-  { id: "subscription", label: "Subscription" },
+  { id: "accountType", label: "Account Type" },
 ];

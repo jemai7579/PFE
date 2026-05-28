@@ -1,5 +1,8 @@
 import mongoose from "mongoose";
 import crypto from "crypto";
+import fs from "node:fs/promises";
+import path from "node:path";
+import { env } from "../config/env.js";
 import { BookingRequest } from "../models/BookingRequest.js";
 import { Friendship } from "../models/Friendship.js";
 import { PhotographerInterest } from "../models/PhotographerInterest.js";
@@ -34,7 +37,6 @@ function serializeUser(user) {
     id: user._id,
     name: profile.displayName || user.name,
     userName: user.name,
-    email: user.email,
     role: user.role,
     city: profile.city || profile.location || "",
     specialties: profile.specialties || [],
@@ -121,11 +123,11 @@ async function findAccessibleRoom(user, roomRef) {
     ...query,
     $or: [{ owner: user._id }, { members: user._id }, { admins: user._id }, { visibility: "public" }],
   })
-    .populate("owner", "name email role")
-    .populate("admins", "name email role")
-    .populate("members", "name email role")
-    .populate("uploads.uploadedBy", "name email role")
-    .populate("comments.author", "name email role");
+    .populate("owner", "name role")
+    .populate("admins", "name role")
+    .populate("members", "name role")
+    .populate("uploads.uploadedBy", "name role")
+    .populate("comments.author", "name role");
 
   if (!rooms.length) {
     throw new AppError("I could not find a room you can access with that name or ID.", 404);
@@ -222,7 +224,7 @@ async function findFriendRequest(user, requestRef) {
 }
 
 async function findPhotographer(photographerRef) {
-  return findSingleUserByRef(photographerRef, { role: "photographer" });
+  return findSingleUserByRef(photographerRef, { accountType: "photographer" });
 }
 
 async function findBookingRequest(user, requestRef) {
@@ -254,7 +256,7 @@ async function ensureCanCreateRoom(user, visibility) {
   const features = getPlanFeatures(user);
 
   if (visibility === "private" && !features.canCreatePrivateRooms) {
-    throw new AppError("This feature is available in Premium. Upgrade to unlock AI assistant and private rooms.", 403);
+    throw new AppError("Private rooms are included with the Premium User account type.", 403);
   }
 
   if (features.roomLimit) {
@@ -265,7 +267,7 @@ async function ensureCanCreateRoom(user, visibility) {
     });
 
     if (roomCount >= features.roomLimit) {
-      throw new AppError("Standard includes basic room creation. Upgrade to Premium for unlimited room creation.", 403);
+      throw new AppError("The Standard User room creation limit has been reached. Select Premium User for unlimited creation.", 403);
     }
   }
 }
@@ -295,7 +297,7 @@ async function canOwnRoom({ user, data }) {
 
 async function listRooms({ user }) {
   const rooms = await Room.find({ $or: [{ owner: user._id }, { members: user._id }, { admins: user._id }] })
-    .populate("owner", "name email role")
+    .populate("owner", "name role")
     .sort({ updatedAt: -1 });
 
   return {
@@ -321,7 +323,7 @@ async function createRoom({ user, data }) {
     members: [],
   });
 
-  await room.populate("owner", "name email role");
+  await room.populate("owner", "name role");
 
   return {
     message: `Done. I created the room "${room.title}".`,
@@ -361,8 +363,8 @@ async function createRoomAndInviteFriends({ user, data }) {
         { upsert: true, new: true, setDefaultsOnInsert: true },
       ).populate([
         { path: "room", select: "title visibility code" },
-        { path: "inviter", select: "name email role" },
-        { path: "invitee", select: "name email role" },
+        { path: "inviter", select: "name role" },
+        { path: "invitee", select: "name role" },
       ]);
 
       invitations.push(invitation);
@@ -484,8 +486,8 @@ async function inviteFriends({ user, data }) {
       { upsert: true, new: true, setDefaultsOnInsert: true },
     ).populate([
       { path: "room", select: "title visibility code" },
-      { path: "inviter", select: "name email role" },
-      { path: "invitee", select: "name email role" },
+      { path: "inviter", select: "name role" },
+      { path: "invitee", select: "name role" },
     ]);
 
     invitations.push(invitation);
@@ -509,7 +511,7 @@ async function searchFriends({ user, data }) {
     _id: { $ne: user._id },
     $or: [{ name: regex }, { email: regex }],
   })
-    .select("name email role photographerProfile")
+    .select("name role photographerProfile")
     .limit(12);
 
   return {
@@ -522,8 +524,8 @@ async function listFriends({ user }) {
   const friendships = await Friendship.find({
     $or: [{ requester: user._id }, { receiver: user._id }],
   })
-    .populate("requester", "name email role photographerProfile")
-    .populate("receiver", "name email role photographerProfile")
+    .populate("requester", "name role photographerProfile")
+    .populate("receiver", "name role photographerProfile")
     .sort({ updatedAt: -1 });
 
   const serialized = friendships.map((friendship) => serializeFriendship(friendship, user._id.toString()));
@@ -568,8 +570,8 @@ async function sendFriendRequest({ user, data }) {
   friendship.status = "pending";
   await friendship.save();
   await friendship.populate([
-    { path: "requester", select: "name email role photographerProfile" },
-    { path: "receiver", select: "name email role photographerProfile" },
+    { path: "requester", select: "name role photographerProfile" },
+    { path: "receiver", select: "name role photographerProfile" },
   ]);
 
   return {
@@ -635,6 +637,11 @@ async function deleteMyPhoto({ user, data }) {
 
   room.uploads.pull(photo._id);
   await room.save();
+  await fs.unlink(path.resolve(env.uploadDir, path.basename(photo.filename))).catch((error) => {
+    if (error.code !== "ENOENT") {
+      throw error;
+    }
+  });
 
   return {
     message: "Your photo was deleted from the room.",
@@ -663,7 +670,7 @@ async function commentOnPhoto({ user, data }) {
 }
 
 async function searchPhotographers({ data }) {
-  const filters = { role: "photographer" };
+  const filters = { accountType: "photographer" };
   const query = data.query || {};
 
   if (query.location) {
@@ -678,7 +685,7 @@ async function searchPhotographers({ data }) {
   }
 
   const photographers = await User.find(filters)
-    .select("name email photographerProfile createdAt subscriptionPlan")
+    .select("name photographerProfile createdAt subscriptionPlan")
     .sort({ "photographerProfile.rating": -1, createdAt: -1 })
     .limit(12);
 
@@ -689,7 +696,7 @@ async function searchPhotographers({ data }) {
 }
 
 async function suggestPhotographers({ data }) {
-  const filters = { role: "photographer" };
+  const filters = { accountType: "photographer" };
   const query = data.query || {};
 
   if (query.eventType) {
@@ -704,7 +711,7 @@ async function suggestPhotographers({ data }) {
   }
 
   const photographers = await User.find(filters)
-    .select("name email photographerProfile createdAt subscriptionPlan")
+    .select("name photographerProfile createdAt subscriptionPlan")
     .sort({ "photographerProfile.rating": -1, createdAt: -1 })
     .limit(5);
   const serialized = photographers.map(serializeUser);
@@ -780,8 +787,8 @@ async function listBookings({ user }) {
   const requests = await BookingRequest.find({
     $or: [{ client: user._id }, { photographer: user._id }],
   })
-    .populate("client", "name email role photographerProfile")
-    .populate("photographer", "name email role photographerProfile")
+    .populate("client", "name role photographerProfile")
+    .populate("photographer", "name role photographerProfile")
     .sort({ createdAt: -1 });
 
   return {
@@ -816,7 +823,7 @@ async function showDashboard({ user }) {
   const rooms = await Room.find({ $or: [{ owner: user._id }, { members: user._id }, { admins: user._id }] }).limit(6);
   const pendingFriendRequests = await Friendship.countDocuments({ receiver: user._id, status: "pending" });
   const pendingRoomInvitations = await RoomInvitation.countDocuments({ invitee: user._id, status: "pending" });
-  const photographerCount = await User.countDocuments({ role: "photographer" });
+  const photographerCount = await User.countDocuments({ accountType: "photographer" });
 
   return {
     message: "Here is your PixRoom+ dashboard summary.",
@@ -834,12 +841,12 @@ async function showDashboard({ user }) {
 
 async function showNotifications({ user }) {
   const friendRequests = await Friendship.find({ receiver: user._id, status: "pending" }).populate([
-    { path: "requester", select: "name email role photographerProfile" },
-    { path: "receiver", select: "name email role photographerProfile" },
+    { path: "requester", select: "name role photographerProfile" },
+    { path: "receiver", select: "name role photographerProfile" },
   ]);
   const roomInvitations = await RoomInvitation.find({ invitee: user._id, status: "pending" })
     .populate("room", "title visibility code")
-    .populate("inviter", "name email role");
+    .populate("inviter", "name role");
 
   return {
     message: `You have ${friendRequests.length + roomInvitations.length} pending notification(s).`,
@@ -848,13 +855,12 @@ async function showNotifications({ user }) {
 }
 
 function showCurrentPlan({ user }) {
+  const accountType = getPlanFeatures(user).accountType;
   return {
-    message: `Your current plan is ${user.subscriptionPlan} (${user.subscriptionStatus}).`,
+    message: `Your current account type is ${accountType}.`,
     result: {
-      subscription: {
-        plan: user.subscriptionPlan,
-        status: user.subscriptionStatus,
-        trialEndsAt: user.trialEndsAt,
+      account: {
+        accountType,
         features: getPlanFeatures(user),
       },
     },
@@ -864,16 +870,30 @@ function showCurrentPlan({ user }) {
 function explainPremiumFeatures() {
   return {
     message:
-      "Premium unlocks the PixRoom+ assistant, private rooms, and unlimited room creation. Photographer plans include premium access plus marketplace profile and booking workflows.",
+      "Premium User includes private rooms and the PixRoom+ Assistant. Photographer includes a professional marketplace profile and booking request tools. Account type switching is demonstrative; no payment is collected.",
     result: null,
   };
 }
 
 function guideUser({ data }) {
+  const helpByTopic = {
+    create_room:
+      "Open Rooms and choose Create Room. Enter an event name, choose public or private access where your account type allows it, then save the room.",
+    invite_friends:
+      "Open a room you manage and choose Invite friends. You can invite people from your accepted friends list and track their response.",
+    upload_photo:
+      "Open an accessible room, choose Upload photos, select image files, and submit. Uploading is available only when you have access to that room.",
+    download_photo:
+      "Open a room gallery to download one photo, or select photos and choose Download selected. Download all prepares a ZIP of photos you can access.",
+    join_room:
+      "Open Rooms, choose Join by code, enter the room code, and submit. Private rooms still require permitted access.",
+    account_settings: "Open Settings to update your profile details and review your account type.",
+  };
+
   return {
-    message: data.topic
-      ? `For ${data.topic}, use the PixRoom+ sidebar to open the matching section. I can also run safe actions for rooms, friends, photographers, bookings, and dashboard summaries.`
-      : "Use the sidebar to move between Dashboard, Rooms, Friends, Photographers, and Billing. You can ask me to show rooms, invite friends, search photographers, or summarize your dashboard.",
+    message:
+      helpByTopic[data.topic] ||
+      "I can help with PixRoom+ rooms, photos, invitations, friends, photographers, bookings, account settings, and account types.",
     result: null,
   };
 }
@@ -888,7 +908,15 @@ function clearConversation() {
 function explainCapabilities() {
   return {
     message:
-      "I can help with rooms, friends, invitations, photos, photographers, booking requests, dashboard summaries, notifications, your plan, and PixRoom+ guidance. For important changes, I will ask for confirmation first.",
+      "I can help with PixRoom+ rooms, photos, invitations, friends, photographers, bookings, account settings, account types, and platform usage. I cannot answer unrelated questions. For important changes, I ask for confirmation first.",
+    result: null,
+  };
+}
+
+function refuseOutOfScope() {
+  return {
+    message:
+      "Sorry, I can only help you with PixRoom+ features such as rooms, photos, invitations, friends, photographers, bookings, account settings, and platform usage.",
     result: null,
   };
 }
@@ -968,6 +996,15 @@ function revokeSession() {
 }
 
 export const assistantActions = {
+  [actionNames.OUT_OF_SCOPE]: {
+    name: actionNames.OUT_OF_SCOPE,
+    actionType: "query",
+    requiredFields: [],
+    optionalFields: [],
+    requiresConfirmation: false,
+    permissionCheck: allowAuthenticated,
+    execute: refuseOutOfScope,
+  },
   [actionNames.CREATE_ROOM]: {
     name: actionNames.CREATE_ROOM,
     actionType: "mutation",

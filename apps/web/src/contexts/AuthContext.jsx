@@ -44,10 +44,15 @@ export function AuthProvider({ children }) {
 
   async function login(credentials) {
     const data = await api.auth.login(credentials);
+
+    if (data.requiresTwoFactor) {
+      return data;
+    }
+
     storeToken(data.token);
     setToken(data.token);
     setUser(data.user);
-    return data.user;
+    return { user: data.user, requiresTwoFactor: false };
   }
 
   async function register(payload) {

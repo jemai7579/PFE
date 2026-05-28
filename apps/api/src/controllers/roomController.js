@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import archiver from "archiver";
+import { env } from "../config/env.js";
 import { Room } from "../models/Room.js";
 import { Friendship } from "../models/Friendship.js";
 import { RoomInvitation } from "../models/RoomInvitation.js";
@@ -60,16 +61,16 @@ function serializeRoomInvitation(invitation, currentUserId) {
       ? {
           id: invitation.inviter._id,
           name: invitation.inviter.name,
-          email: invitation.inviter.email,
           role: invitation.inviter.role,
+          accountType: invitation.inviter.accountType,
         }
       : null,
     invitee: invitation.invitee
       ? {
           id: invitation.invitee._id,
           name: invitation.invitee.name,
-          email: invitation.invitee.email,
           role: invitation.invitee.role,
+          accountType: invitation.invitee.accountType,
         }
       : null,
     direction: isInvitee ? "received" : "sent",
@@ -104,7 +105,13 @@ function createUniqueFilename(name, usedNames) {
 }
 
 function getUploadFilePath(upload) {
-  return path.resolve("uploads", upload.filename);
+  const filePath = path.resolve(env.uploadDir, path.basename(upload.filename));
+
+  if (!filePath.startsWith(`${env.uploadDir}${path.sep}`)) {
+    throw new AppError("Invalid photo path.", 400);
+  }
+
+  return filePath;
 }
 
 function getPhotoById(room, photoId) {
@@ -113,10 +120,10 @@ function getPhotoById(room, photoId) {
 
 async function ensureRoomAccess(roomId, user) {
   const room = await Room.findById(roomId)
-    .populate("owner", "name email role")
-    .populate("admins", "name email role")
-    .populate("members", "name email role")
-    .populate("uploads.uploadedBy", "name role")
+    .populate("owner", "name role accountType")
+    .populate("admins", "name role accountType")
+    .populate("members", "name role accountType")
+    .populate("uploads.uploadedBy", "name role accountType")
     .populate("comments.author", "name");
 
   if (!room) {
@@ -142,9 +149,9 @@ async function ensureRoomAccess(roomId, user) {
 
 async function ensureRoomManagementAccess(roomId, user) {
   const room = await Room.findById(roomId)
-    .populate("owner", "name email role")
-    .populate("admins", "name email role")
-    .populate("members", "name email role");
+    .populate("owner", "name role")
+    .populate("admins", "name role")
+    .populate("members", "name role");
 
   if (!room) {
     throw new AppError("Room not found.", 404);
@@ -163,16 +170,16 @@ async function ensureRoomManagementAccess(roomId, user) {
 
 async function ensureRoomOwnerAccess(roomId, user) {
   const room = await Room.findById(roomId)
-    .populate("owner", "name email role")
-    .populate("admins", "name email role")
-    .populate("members", "name email role");
+    .populate("owner", "name role")
+    .populate("admins", "name role")
+    .populate("members", "name role");
 
   if (!room) {
     throw new AppError("Room not found.", 404);
   }
 
   if (room.owner._id.toString() !== user._id.toString()) {
-    throw new AppError("You are not allowed to do this action", 403);
+    throw new AppError("You do not have permission to do this action.", 403);
   }
 
   return room;
@@ -180,9 +187,9 @@ async function ensureRoomOwnerAccess(roomId, user) {
 
 export const listRooms = asyncHandler(async (req, res) => {
   const rooms = await Room.find({
-    $or: [{ owner: req.user._id }, { members: req.user._id }],
+    $or: [{ owner: req.user._id }, { admins: req.user._id }, { members: req.user._id }],
   })
-    .populate("owner", "name email role")
+    .populate("owner", "name role")
     .sort({ updatedAt: -1 });
 
   res.json({
@@ -197,10 +204,18 @@ export const createRoom = asyncHandler(async (req, res) => {
     throw new AppError("Room title is required.");
   }
 
+  if (title.trim().length > 120 || String(description || "").trim().length > 1000) {
+    throw new AppError("Room titles may use 120 characters and descriptions 1,000 characters maximum.");
+  }
+
+  if (!["public", "private"].includes(visibility)) {
+    throw new AppError("Choose public or private room visibility.");
+  }
+
   const features = getPlanFeatures(req.user);
 
   if (visibility === "private" && !features.canCreatePrivateRooms) {
-    throw new AppError("This feature is available in Premium. Upgrade to unlock AI assistant and private rooms.", 403);
+    throw new AppError("Private rooms are included with the Premium User account type.", 403);
   }
 
   if (features.roomLimit) {
@@ -211,7 +226,7 @@ export const createRoom = asyncHandler(async (req, res) => {
     });
 
     if (roomCount >= features.roomLimit) {
-      throw new AppError("Standard includes basic room creation. Upgrade to Premium for unlimited room creation.", 403);
+      throw new AppError("The Standard User room creation limit has been reached. Select Premium User for unlimited creation.", 403);
     }
   }
 
@@ -231,7 +246,7 @@ export const createRoom = asyncHandler(async (req, res) => {
     members: [],
   });
 
-  const populatedRoom = await Room.findById(room._id).populate("owner", "name email role");
+  const populatedRoom = await Room.findById(room._id).populate("owner", "name role");
 
   res.status(201).json({
     message: "Room created successfully.",
@@ -245,6 +260,11 @@ export const getRoom = asyncHandler(async (req, res) => {
   res.json({
     room: serializeRoom(room, req.user._id.toString()),
   });
+});
+
+export const requireRoomAccess = asyncHandler(async (req, _res, next) => {
+  await ensureRoomAccess(req.params.roomId, req.user);
+  next();
 });
 
 export const joinRoomByCode = asyncHandler(async (req, res) => {
@@ -286,12 +306,12 @@ export const uploadPhoto = asyncHandler(async (req, res) => {
   room.uploads.push({
     filename: req.file.filename,
     originalName: req.file.originalname,
-    url: `/uploads/${req.file.filename}`,
     uploadedBy: req.user._id,
   });
+  room.uploads[room.uploads.length - 1].url = `/api/rooms/photos/${room.uploads[room.uploads.length - 1]._id}/content`;
 
   await room.save();
-  await room.populate("uploads.uploadedBy", "name role");
+  await room.populate("uploads.uploadedBy", "name role accountType");
 
   res.status(201).json({
     message: "Photo uploaded successfully.",
@@ -301,9 +321,9 @@ export const uploadPhoto = asyncHandler(async (req, res) => {
 
 export const downloadPhoto = asyncHandler(async (req, res) => {
   const room = await Room.findOne({ "uploads._id": req.params.photoId })
-    .populate("owner", "name email role")
-    .populate("admins", "name email role")
-    .populate("members", "name email role");
+    .populate("owner", "name role")
+    .populate("admins", "name role")
+    .populate("members", "name role");
 
   if (!room) {
     throw new AppError("Photo not found.", 404);
@@ -327,6 +347,30 @@ export const downloadPhoto = asyncHandler(async (req, res) => {
       res.status(500).json({ message: "Could not download this photo." });
     }
   });
+});
+
+export const getPhotoContent = asyncHandler(async (req, res) => {
+  const room = await Room.findOne({ "uploads._id": req.params.photoId });
+
+  if (!room) {
+    throw new AppError("Photo not found.", 404);
+  }
+
+  const accessibleRoom = await ensureRoomAccess(room._id, req.user);
+  const upload = getPhotoById(accessibleRoom, req.params.photoId);
+
+  if (!upload) {
+    throw new AppError("Photo not found.", 404);
+  }
+
+  const filePath = getUploadFilePath(upload);
+
+  if (!fs.existsSync(filePath)) {
+    throw new AppError("The photo file could not be found.", 404);
+  }
+
+  res.setHeader("Cache-Control", "private, max-age=300");
+  res.sendFile(filePath);
 });
 
 export const downloadRoomPhotos = asyncHandler(async (req, res) => {
@@ -398,6 +442,10 @@ export const addComment = asyncHandler(async (req, res) => {
     throw new AppError("Message cannot be empty.");
   }
 
+  if (message.trim().length > 1000) {
+    throw new AppError("Messages may use up to 1,000 characters.");
+  }
+
   const room = await ensureRoomAccess(req.params.roomId, req.user);
 
   room.comments.push({
@@ -416,7 +464,7 @@ export const addComment = asyncHandler(async (req, res) => {
 
 export const getDashboard = asyncHandler(async (req, res) => {
   const rooms = await Room.find({
-    $or: [{ owner: req.user._id }, { members: req.user._id }],
+    $or: [{ owner: req.user._id }, { admins: req.user._id }, { members: req.user._id }],
   })
     .populate("owner", "name")
     .sort({ updatedAt: -1 })
@@ -428,7 +476,7 @@ export const getDashboard = asyncHandler(async (req, res) => {
     createdAt: { $gte: start, $lt: end },
   });
 
-  const photographerCount = await User.countDocuments({ role: "photographer" });
+  const photographerCount = await User.countDocuments({ accountType: "photographer" });
   const pendingFriendRequests = await Friendship.countDocuments({
     receiver: req.user._id,
     status: "pending",
@@ -444,6 +492,7 @@ export const getDashboard = asyncHandler(async (req, res) => {
       name: req.user.name,
       email: req.user.email,
       role: req.user.role,
+      accountType: getPlanFeatures(req.user).accountType,
       subscriptionPlan: req.user.subscriptionPlan,
       features: getPlanFeatures(req.user),
     },
@@ -518,8 +567,8 @@ export const inviteFriendToRoom = asyncHandler(async (req, res) => {
   await invitation.save();
   await invitation.populate([
     { path: "room", select: "title visibility code" },
-    { path: "inviter", select: "name email" },
-    { path: "invitee", select: "name email" },
+    { path: "inviter", select: "name role accountType" },
+    { path: "invitee", select: "name role accountType" },
   ]);
 
   res.status(201).json({
@@ -533,8 +582,8 @@ export const getMyRoomInvitations = asyncHandler(async (req, res) => {
     $or: [{ invitee: req.user._id }, { inviter: req.user._id }],
   })
     .populate("room", "title visibility code")
-    .populate("inviter", "name email role")
-    .populate("invitee", "name email role")
+    .populate("inviter", "name role accountType")
+    .populate("invitee", "name role accountType")
     .sort({ updatedAt: -1 });
 
   const serialized = invitations.map((invitation) =>
@@ -556,8 +605,8 @@ export const getRoomInvitations = asyncHandler(async (req, res) => {
   const room = await ensureRoomManagementAccess(req.params.roomId, req.user);
   const invitations = await RoomInvitation.find({ room: room._id })
     .populate("room", "title visibility code")
-    .populate("inviter", "name email role")
-    .populate("invitee", "name email role")
+    .populate("inviter", "name role accountType")
+    .populate("invitee", "name role accountType")
     .sort({ updatedAt: -1 });
 
   res.json({
@@ -570,8 +619,8 @@ export const getRoomInvitations = asyncHandler(async (req, res) => {
 export const acceptRoomInvitation = asyncHandler(async (req, res) => {
   const invitation = await RoomInvitation.findById(req.params.invitationId).populate([
     { path: "room", select: "title visibility code owner admins members" },
-    { path: "inviter", select: "name email role" },
-    { path: "invitee", select: "name email role" },
+    { path: "inviter", select: "name role accountType" },
+    { path: "invitee", select: "name role accountType" },
   ]);
 
   if (!invitation) {
@@ -579,7 +628,7 @@ export const acceptRoomInvitation = asyncHandler(async (req, res) => {
   }
 
   if (invitation.invitee._id.toString() !== req.user._id.toString()) {
-    throw new AppError("You are not allowed to do this action", 403);
+    throw new AppError("You do not have permission to do this action.", 403);
   }
 
   if (invitation.status !== "pending") {
@@ -611,8 +660,8 @@ export const acceptRoomInvitation = asyncHandler(async (req, res) => {
 export const rejectRoomInvitation = asyncHandler(async (req, res) => {
   const invitation = await RoomInvitation.findById(req.params.invitationId).populate([
     { path: "room", select: "title visibility code" },
-    { path: "inviter", select: "name email role" },
-    { path: "invitee", select: "name email role" },
+    { path: "inviter", select: "name role accountType" },
+    { path: "invitee", select: "name role accountType" },
   ]);
 
   if (!invitation) {
@@ -620,7 +669,7 @@ export const rejectRoomInvitation = asyncHandler(async (req, res) => {
   }
 
   if (invitation.invitee._id.toString() !== req.user._id.toString()) {
-    throw new AppError("You are not allowed to do this action", 403);
+    throw new AppError("You do not have permission to do this action.", 403);
   }
 
   if (invitation.status !== "pending") {
@@ -645,7 +694,7 @@ export const invitePhotographerToRoom = asyncHandler(async (req, res) => {
   }
 
   const room = await ensureRoomOwnerAccess(req.params.roomId, req.user);
-  const photographer = await User.findOne({ _id: photographerId, role: "photographer" });
+  const photographer = await User.findOne({ _id: photographerId, accountType: "photographer" });
 
   if (!photographer) {
     throw new AppError("Photographer not found.", 404);
@@ -689,8 +738,8 @@ export const invitePhotographerToRoom = asyncHandler(async (req, res) => {
   await invitation.save();
   await invitation.populate([
     { path: "room", select: "title visibility code" },
-    { path: "inviter", select: "name email role" },
-    { path: "invitee", select: "name email role" },
+    { path: "inviter", select: "name role accountType" },
+    { path: "invitee", select: "name role accountType" },
   ]);
 
   res.status(201).json({
@@ -700,18 +749,14 @@ export const invitePhotographerToRoom = asyncHandler(async (req, res) => {
 });
 
 export const getPhotographerInvitations = asyncHandler(async (req, res) => {
-  if (req.user.role !== "photographer") {
-    throw new AppError("Photographer tools are available only for Photographer Pro accounts.", 403);
-  }
-
   if (!getPlanFeatures(req.user).canUsePhotographerTools) {
-    throw new AppError("Photographer tools are available only for Photographer Pro accounts.", 403);
+    throw new AppError("Photographer tools are available only for Photographer accounts.", 403);
   }
 
   const invitations = await RoomInvitation.find({ invitee: req.user._id })
     .populate("room", "title visibility code eventDate")
-    .populate("inviter", "name email role")
-    .populate("invitee", "name email role")
+    .populate("inviter", "name role accountType")
+    .populate("invitee", "name role accountType")
     .sort({ updatedAt: -1 });
 
   res.json({

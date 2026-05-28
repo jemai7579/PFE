@@ -65,7 +65,7 @@ function ActivityItem({ label, value }) {
 function countAcceptedPhotographers(invitations) {
   return (invitations.history || []).filter(
     (invitation) =>
-      invitation.status === "accepted" && invitation.invitee?.role === "photographer",
+      invitation.status === "accepted" && invitation.invitee?.accountType === "photographer",
   ).length;
 }
 
@@ -93,7 +93,7 @@ export function DashboardPage() {
   const { token, user } = useAuth();
   const navigate = useNavigate();
   const appUser = useMemo(() => buildAppUser(user), [user]);
-  const [dashboard, setDashboard] = useState(() => buildDashboardData(appUser));
+  const [dashboard, setDashboard] = useState(() => buildDashboardData(appUser, { stats: {}, rooms: [] }));
   const [rawRooms, setRawRooms] = useState([]);
   const [roomInvitations, setRoomInvitations] = useState({
     pendingReceived: [],
@@ -124,10 +124,11 @@ export function DashboardPage() {
         }
       } catch {
         if (!ignore) {
-          setDashboard(buildDashboardData(appUser));
+          setDashboard(buildDashboardData(appUser, { stats: {}, rooms: [] }));
           setRawRooms([]);
           setRoomInvitations({ pendingReceived: [], pendingSent: [], history: [] });
-          setDataMode("mock");
+          setDataMode("error");
+          setError("Dashboard data could not be loaded. Please refresh to try again.");
         }
       } finally {
         if (!ignore) {
@@ -201,21 +202,21 @@ export function DashboardPage() {
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-3">
-            <Link className="app-btn-primary h-12 px-5 text-sm" to="/app/rooms/new">
+          <div className="grid w-full gap-3 sm:flex sm:w-auto sm:flex-wrap">
+            <Link className="app-btn-primary h-12 w-full px-5 text-sm sm:w-auto" to="/app/rooms/new">
               <Camera className="h-4 w-4" />
               Create Room
             </Link>
-            <Link className="app-btn-secondary h-12 px-5 text-sm" to="/app/assistant">
+            <Link className="app-btn-secondary h-12 w-full px-5 text-sm sm:w-auto" to="/app/assistant">
               <Bot className="h-4 w-4" />
               Ask AI
             </Link>
           </div>
         </div>
 
-        {dataMode === "mock" ? (
+        {dataMode === "error" ? (
           <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-            Live dashboard data is unavailable, so sample workspace data is shown.
+            Live dashboard data is unavailable. No sample activity is being shown.
           </div>
         ) : null}
       </section>
@@ -277,7 +278,7 @@ export function DashboardPage() {
           className="rounded-[28px] border border-white/80 bg-white/90 p-6 shadow-[0_18px_45px_rgba(15,23,42,0.05)]"
           id="invitations"
         >
-          <div className="flex items-center justify-between gap-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h3 className="text-xl font-semibold text-slate-950">Invitations</h3>
               <p className="mt-1 text-sm text-slate-500">Accept or reject room invites.</p>

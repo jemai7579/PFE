@@ -49,8 +49,8 @@ export function ProfilePage() {
         </p>
 
         <div className="button-row">
-          <Link className="button button--secondary" to="/app/billing">
-            Manage plan
+          <Link className="button button--secondary" to="/app/account-type">
+            Account type
           </Link>
           <Link className="button button--secondary" to="/app/marketplace">
             Open marketplace
@@ -73,7 +73,7 @@ export function ProfilePage() {
             <input disabled value={user.email} />
           </label>
 
-          {user.role === "photographer" ? (
+          {user.features?.canUsePhotographerTools ? (
             <>
               <label className="field">
                 <span>City</span>

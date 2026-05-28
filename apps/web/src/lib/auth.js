@@ -13,12 +13,8 @@ export function clearStoredToken() {
 }
 
 export function getPostAuthRoute(user) {
-  if (user.role === "photographer") {
+  if (user.accountType === "photographer") {
     return "/app/marketplace";
-  }
-
-  if (user.subscriptionPlan === "premium") {
-    return "/app/billing";
   }
 
   return "/app/dashboard";

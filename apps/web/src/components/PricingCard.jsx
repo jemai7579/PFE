@@ -10,12 +10,10 @@ export function PricingCard({
   features,
   limitations = [],
   name,
-  period,
   plan,
-  price,
 }) {
   const { isAuthenticated } = useAuth();
-  const target = isAuthenticated ? `/app/billing?plan=${plan}` : `/register?plan=${plan}`;
+  const target = isAuthenticated ? "/app/account-type" : `/register?type=${plan}`;
 
   return (
     <article
@@ -41,11 +39,6 @@ export function PricingCard({
       <div className="mt-5">
         <h3 className="text-2xl font-semibold tracking-tight text-slate-950">{name}</h3>
         <p className="mt-3 min-h-[72px] text-sm leading-6 text-slate-500">{description}</p>
-      </div>
-
-      <div className="mt-6 flex items-end gap-2">
-        <strong className="text-4xl font-semibold tracking-tight text-slate-950">{price}</strong>
-        <span className="pb-1 text-sm font-medium text-slate-500">{period}</span>
       </div>
 
       <ul className="mt-6 space-y-3">

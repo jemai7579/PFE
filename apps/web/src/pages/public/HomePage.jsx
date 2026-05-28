@@ -13,7 +13,7 @@ import { Link } from "react-router-dom";
 import { HeroIllustration } from "../../components/HeroIllustration";
 import { PixroomLogo } from "../../components/PixroomLogo";
 import { useAuth } from "../../hooks/useAuth";
-import { pricingPlans } from "../../lib/pricing";
+import { accountTypes } from "../../lib/pricing";
 
 const primaryButtonClass =
   "inline-flex items-center justify-center gap-2 rounded-[22px] bg-orange-500 px-6 py-3 text-sm font-semibold text-white shadow-[0_18px_40px_rgba(249,115,22,0.22)] transition hover:bg-orange-600 hover:shadow-[0_22px_45px_rgba(249,115,22,0.24)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400 disabled:cursor-not-allowed disabled:bg-orange-300 disabled:shadow-none";
@@ -99,15 +99,20 @@ const reassurance = [
 ];
 
 export function HomePage() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, logout, user } = useAuth();
+  const accountTypeLabel = {
+    standard: "Standard User",
+    premium: "Premium User",
+    photographer: "Photographer",
+  }[user?.accountType || user?.subscriptionPlan];
   return (
     <div className="min-h-screen bg-[radial-gradient(circle_at_top_left,rgba(251,146,60,0.12),transparent_18%),radial-gradient(circle_at_top_right,rgba(45,212,191,0.11),transparent_20%),linear-gradient(180deg,#fffaf6_0%,#f6fbff_48%,#fffdfb_100%)] text-slate-900">
       <header className="sticky top-0 z-30 border-b border-white/70 bg-white/82 backdrop-blur-xl">
         <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8">
-          <div className="flex min-h-[56px] items-center justify-between gap-4">
+          <div className="flex min-h-[56px] items-center justify-between gap-2 sm:gap-4">
             <PixroomLogo
-              className="max-w-[130px]"
-              imageClassName="max-h-[48px] max-w-[130px]"
+              className="max-w-[98px] sm:max-w-[130px]"
+              imageClassName="max-h-[42px] max-w-[98px] sm:max-h-[48px] sm:max-w-[130px]"
               to="/"
             />
 
@@ -118,25 +123,33 @@ export function HomePage() {
               <a className={textLinkClass} href="#photographers">
                 For photographers
               </a>
-              <a className={textLinkClass} href="#pricing">
-                Pricing
+              <a className={textLinkClass} href="#account-types">
+                Account Types
               </a>
               <Link className={textLinkClass} to="/demo">
                 Explore demo
               </Link>
             </nav>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 sm:gap-3">
               {isAuthenticated ? (
-                <Link className={secondaryButtonClass} to="/app/dashboard">
-                  Go to dashboard
-                </Link>
+                <>
+                  <span className="hidden rounded-full border border-orange-100 bg-orange-50 px-3 py-2 text-xs font-semibold text-orange-700 sm:inline-flex">
+                    {accountTypeLabel || "Account"}
+                  </span>
+                  <Link className={`${secondaryButtonClass} px-2.5 py-2 text-xs sm:px-6 sm:py-3 sm:text-sm`} to="/app/dashboard">
+                    Dashboard
+                  </Link>
+                  <button className={`${secondaryButtonClass} px-2.5 py-2 text-xs sm:px-6 sm:py-3 sm:text-sm`} onClick={logout} type="button">
+                    Logout
+                  </button>
+                </>
               ) : (
                 <>
                   <Link className={`${secondaryButtonClass} hidden sm:inline-flex`} to="/login">
                     Log in
                   </Link>
-                  <Link className={primaryButtonClass} to="/register">
+                  <Link className={`${primaryButtonClass} px-4 sm:px-6`} to="/register">
                     Create account
                   </Link>
                 </>
@@ -144,17 +157,17 @@ export function HomePage() {
             </div>
           </div>
 
-          <div className="mt-3 flex flex-wrap gap-2 lg:hidden">
-            <a className={secondaryButtonClass} href="#features">
+          <div className="app-scroll-strip mt-3 flex gap-2 overflow-x-auto pb-1 lg:hidden">
+            <a className={`${secondaryButtonClass} shrink-0 px-4 py-2.5`} href="#features">
               Features
             </a>
-            <a className={secondaryButtonClass} href="#photographers">
+            <a className={`${secondaryButtonClass} shrink-0 px-4 py-2.5`} href="#photographers">
               For photographers
             </a>
-            <a className={secondaryButtonClass} href="#pricing">
-              Pricing
+            <a className={`${secondaryButtonClass} shrink-0 px-4 py-2.5`} href="#account-types">
+              Account Types
             </a>
-            <Link className={secondaryButtonClass} to="/demo">
+            <Link className={`${secondaryButtonClass} shrink-0 px-4 py-2.5`} to="/demo">
               Explore demo
             </Link>
           </div>
@@ -168,14 +181,14 @@ export function HomePage() {
             <div className="absolute right-[6%] top-20 h-56 w-56 rounded-full bg-emerald-200/24 blur-3xl" />
           </div>
 
-          <div className="mx-auto grid max-w-7xl gap-12 px-4 pb-20 pt-8 sm:px-6 lg:grid-cols-[0.88fr_1.12fr] lg:px-8 lg:pb-24 lg:pt-10">
+          <div className="mx-auto grid max-w-7xl gap-9 px-4 pb-14 pt-8 sm:gap-12 sm:px-6 sm:pb-20 lg:grid-cols-[0.88fr_1.12fr] lg:px-8 lg:pb-24 lg:pt-10">
             <div className="relative z-10 flex flex-col justify-center">
               <span className="inline-flex w-fit items-center gap-2 rounded-full border border-orange-100 bg-orange-50 px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.24em] text-orange-700">
                 <Sparkles className="h-3.5 w-3.5" />
                 Create a room. Invite people. Share memories.
               </span>
 
-              <h1 className="mt-7 max-w-[12ch] text-5xl font-semibold tracking-[-0.065em] text-slate-950 sm:text-6xl lg:text-[5.1rem]">
+              <h1 className="mt-7 max-w-[12ch] text-[2.65rem] font-semibold leading-[1.04] tracking-[-0.065em] text-slate-950 sm:text-6xl lg:text-[5.1rem]">
                 A simpler home for shared event photos.
               </h1>
 
@@ -184,12 +197,12 @@ export function HomePage() {
                 choose a photographer if you want, and keep every photo in one beautiful gallery.
               </p>
 
-              <div className="mt-8 flex flex-wrap gap-3">
-                <Link className={primaryButtonClass} to="/register">
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+                <Link className={`${primaryButtonClass} w-full sm:w-auto`} to="/register">
                   Start free
                   <ArrowRight className="h-4 w-4" />
                 </Link>
-                <Link className={secondaryButtonClass} to="/demo">
+                <Link className={`${secondaryButtonClass} w-full sm:w-auto`} to="/demo">
                   Explore demo
                   <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
                     Read only
@@ -221,7 +234,7 @@ export function HomePage() {
         </section>
 
         <section className="mx-auto max-w-7xl px-4 pb-6 sm:px-6 lg:px-8">
-          <div className="rounded-[36px] border border-white/80 bg-white/78 p-6 shadow-[0_24px_60px_rgba(15,23,42,0.06)] backdrop-blur-sm sm:p-8">
+          <div className="rounded-[28px] border border-white/80 bg-white/78 p-4 shadow-[0_24px_60px_rgba(15,23,42,0.06)] backdrop-blur-sm sm:rounded-[36px] sm:p-8">
             <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
               {valueBlocks.map((item) => {
                 const Icon = item.icon;
@@ -242,12 +255,12 @@ export function HomePage() {
           </div>
         </section>
 
-        <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8" id="features">
+        <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20" id="features">
           <div className="max-w-3xl">
             <span className="inline-flex rounded-full border border-slate-200 bg-slate-100 px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-600">
               Product flow
             </span>
-            <h2 className="mt-6 text-4xl font-semibold tracking-[-0.05em] text-slate-950 sm:text-5xl">
+            <h2 className="mt-6 text-3xl font-semibold tracking-[-0.05em] text-slate-950 sm:text-5xl">
               Every screen should answer what this is, what you can do, and what comes next.
             </h2>
             <p className="mt-5 text-base leading-8 text-slate-600">
@@ -255,7 +268,7 @@ export function HomePage() {
             </p>
           </div>
 
-          <div className="mt-14 space-y-8">
+          <div className="mt-10 space-y-6 sm:mt-14 sm:space-y-8">
             {featureSections.map((section, index) => (
               <article
                 key={section.title}
@@ -320,7 +333,7 @@ export function HomePage() {
 
         <section className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8" id="photographers">
           <div className="grid gap-6 rounded-[36px] border border-white/80 bg-[linear-gradient(145deg,#fff8f1_0%,#f3fbff_100%)] p-6 shadow-[0_24px_60px_rgba(15,23,42,0.06)] lg:grid-cols-[1fr_1fr] lg:items-center lg:p-8">
-            <>
+            <div>
               <span className="inline-flex rounded-full border border-emerald-100 bg-emerald-50 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.22em] text-emerald-700">
                 For photographers
               </span>
@@ -346,14 +359,14 @@ export function HomePage() {
               </div>
 
               <div className="mt-6 flex flex-wrap gap-3">
-                <Link className={secondaryButtonClass} to="/register?plan=photographer">
+                <Link className={secondaryButtonClass} to="/register?type=photographer">
                   Join as photographer
                 </Link>
                 <Link className={primaryButtonClass} to="/demo">
                   Explore demo
                 </Link>
               </div>
-            </>
+            </div>
 
             <div className="grid gap-4 md:grid-cols-2">
               <div className="rounded-[28px] border border-white/80 bg-white/88 p-5 shadow-[0_18px_40px_rgba(15,23,42,0.05)]">
@@ -374,14 +387,14 @@ export function HomePage() {
                 <p className="text-sm font-medium text-slate-500">Discovery</p>
                 <p className="mt-3 text-2xl font-semibold tracking-tight text-slate-950">Simple premium photographer cards</p>
                 <p className="mt-3 text-sm leading-6 text-slate-500">
-                  Clients can browse your best photo, specialty, location, price range, and rating without confusion.
+                  Clients can browse your best photo, specialty, location, price range, and availability without confusion.
                 </p>
               </div>
             </div>
           </div>
         </section>
 
-        <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
+        <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
           <div className="grid gap-6 rounded-[36px] border border-white/80 bg-white/82 p-6 shadow-[0_24px_60px_rgba(15,23,42,0.06)] backdrop-blur-sm lg:grid-cols-[0.95fr_1.05fr] lg:items-center lg:p-8">
             <div>
               <span className="inline-flex rounded-full border border-sky-100 bg-sky-50 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.22em] text-sky-700">
@@ -419,21 +432,21 @@ export function HomePage() {
           </div>
         </section>
 
-        <section className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8" id="pricing">
+        <section className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8" id="account-types">
           <div className="max-w-3xl">
             <span className="inline-flex rounded-full border border-slate-200 bg-slate-100 px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-600">
-              Pricing
+              Choose your PixRoom+ experience
             </span>
-            <h2 className="mt-6 text-4xl font-semibold tracking-[-0.05em] text-slate-950 sm:text-5xl">
-              Clear plans for simple sharing, private rooms, and photographer work
+            <h2 className="mt-6 text-3xl font-semibold tracking-[-0.05em] text-slate-950 sm:text-5xl">
+              One workspace, three clear account types
             </h2>
             <p className="mt-5 text-base leading-8 text-slate-600">
-              Choose the plan that matches how you want to create rooms, invite people, and share photos.
+              Select your account type when registering. PixRoom+ currently has no checkout or payment collection.
             </p>
           </div>
 
-          <div className="mt-10 grid gap-5 xl:grid-cols-3">
-            {pricingPlans.map((plan) => (
+          <div className="mt-10 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+            {accountTypes.map((plan) => (
               <article
                 key={plan.name}
                 className={[
@@ -444,10 +457,6 @@ export function HomePage() {
                 ].join(" ")}
               >
                 <p className="text-sm text-slate-500">{plan.name}</p>
-                <div className="mt-5 flex items-end gap-2">
-                  <span className="text-4xl font-semibold tracking-tight">{plan.price}</span>
-                  <span className="pb-1 text-slate-500">{plan.period}</span>
-                </div>
                 <p className="mt-4 text-sm leading-6 text-slate-500">{plan.description}</p>
 
                 <div className="mt-6 space-y-3">
@@ -467,7 +476,7 @@ export function HomePage() {
                       ? "mt-8 inline-flex h-12 w-full items-center justify-center rounded-2xl bg-orange-500 px-5 text-sm font-semibold text-white shadow-[0_18px_40px_rgba(249,115,22,0.22)] transition hover:bg-orange-600 hover:shadow-[0_22px_45px_rgba(249,115,22,0.24)]"
                       : "mt-8 inline-flex h-12 w-full items-center justify-center rounded-2xl border border-slate-200 bg-white px-5 text-sm font-semibold text-slate-800 shadow-[0_12px_30px_rgba(15,23,42,0.06)] transition hover:border-slate-300 hover:bg-slate-50"
                   }
-                  to={isAuthenticated ? "/app/settings" : `/register?plan=${plan.plan}`}
+                  to={isAuthenticated ? "/app/account-type" : `/register?type=${plan.accountType}`}
                 >
                   {plan.ctaLabel}
                 </Link>
@@ -476,7 +485,7 @@ export function HomePage() {
           </div>
         </section>
 
-        <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
+        <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
           <div className="rounded-[36px] border border-white/80 bg-[linear-gradient(145deg,#fff8f1_0%,#f3fbff_100%)] p-6 shadow-[0_24px_60px_rgba(15,23,42,0.06)] lg:p-8">
             <div className="max-w-3xl">
               <span className="inline-flex rounded-full border border-emerald-100 bg-emerald-50 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.22em] text-emerald-700">

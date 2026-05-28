@@ -25,14 +25,14 @@ function normalizeContextValue(value, fallback = "Not provided") {
   return trimmed || fallback;
 }
 
-function buildAgentResponse({ actionName, data = {}, missingFields = [], message, result = null, pendingAction = null }) {
+function buildAgentResponse({ actionName, intent, data = {}, missingFields = [], message, result = null, pendingAction = null }) {
   const action = assistantActions[actionName] || assistantActions[actions.EXPLAIN_CAPABILITIES];
   const executionData = result?.data || null;
   const refresh = result?.refresh || (result ? action.refresh || [] : []);
   const actionResult = result && Object.hasOwn(result, "result") ? result.result : result;
 
   return {
-    intent: actionName.toLowerCase(),
+    intent: intent || actionName.toLowerCase(),
     action: actionName,
     executedAction: result ? actionName : null,
     actionType: action.actionType,
@@ -183,12 +183,6 @@ function normalizeActionName(value) {
   return assistantActions[actionName] ? actionName : actions.EXPLAIN_CAPABILITIES;
 }
 
-function redactSensitiveText(value = "") {
-  return String(value)
-    .replace(/(password|otp|code|secret)\s*[:=]\s*\S+/gi, "$1: [REDACTED]")
-    .replace(/\b\d{6}\b/g, "[REDACTED_CODE]");
-}
-
 function cleanExtractedValue(value = "") {
   return String(value)
     .trim()
@@ -269,7 +263,7 @@ function extractRoomNameCorrection(message) {
 
 function extractFriendNames(message) {
   const match = message.match(
-    /\binvite\s+(?:a\s+)?(?:friend\s+)?(?:called\s+|named\s+)?["']?(.+?)(?=\s+(?:to|and|with|on|at|for)\b|[.?!]|$)/i,
+    /\binvite\s+(?:a\s+)?(?:friend\s+)?(?:called\s+|named\s+)?["']?(.+?)(?=\s+(?:to|with|on|at|for)\s+(?:this|the|my|a|an)?\s*(?:room|event)\b|[.?!]|$)/i,
   );
   const candidate = cleanExtractedValue(match?.[1] || "").replace(/^(?:friend|called|named)\s+/i, "");
 
@@ -284,7 +278,18 @@ function extractFriendNames(message) {
 }
 
 function extractEventType(message) {
+  const knownType = message.match(/\b(birthday|wedding|engagement|graduation|conference|party|family|corporate)\b/i);
+
+  if (knownType?.[1]) {
+    return knownType[1].toLowerCase();
+  }
+
   const match = message.match(/\bfor\s+(?:a\s+|an\s+|the\s+)?([a-z][a-z\s-]+?)(?:\s+(?:photographer|photoshoot|booking)|[.?!]|$)/i);
+  return cleanExtractedValue(match?.[1] || "");
+}
+
+function extractDescription(message) {
+  const match = message.match(/\b(?:description|about|described as)\s*(?::|is)?\s+["']?(.+?)(?:[.?!]|$)/i);
   return cleanExtractedValue(match?.[1] || "");
 }
 
@@ -409,12 +414,135 @@ function mergeRoomDefaultsForConfirmation(actionName, data = {}) {
     ...data,
     room: {
       ...(data.room || {}),
-      description: data.room?.description || "Temporary room description",
-      privacy: data.room?.privacy || "private",
+      privacy: data.room?.privacy || "public",
       eventDate: data.room?.eventDate || data.room?.date || null,
       eventTime: data.room?.eventTime || data.room?.time || null,
     },
   };
+}
+
+function getScopedIntentPlan(message, currentPage) {
+  const text = message.toLowerCase().trim();
+  const currentRoomRef = extractCurrentRoomRef(currentPage);
+  const hasPlatformSubject =
+    /\b(pixroom|room|rooms|photo|photos|gallery|invite|invitation|friend|photographer|booking|profile|account|premium|standard|security|setting|upload|download|dashboard|plan)\b/i.test(
+      text,
+    );
+
+  if (/^(hi|hello|hey|help|what can you do)\??$/i.test(text)) {
+    return { intent: "help_about_platform", action: actions.EXPLAIN_CAPABILITIES, data: {} };
+  }
+
+  if (/\b(capital of|python|javascript|write (?:me )?code|programming|solve|equation|history|recipe|weather|business advice)\b/i.test(text)) {
+    return { intent: "out_of_scope", action: actions.OUT_OF_SCOPE, data: {} };
+  }
+
+  if (!hasPlatformSubject) {
+    return { intent: "out_of_scope", action: actions.OUT_OF_SCOPE, data: {} };
+  }
+
+  if (/\b(how do i|how can i|where can i)\b/.test(text) && /\b(create|start)\b/.test(text) && /\broom\b/.test(text)) {
+    return { intent: "help_about_platform", action: actions.GUIDE_USER, data: { topic: "create_room" } };
+  }
+
+  if (/\b(how do i|how can i|where can i)\b/.test(text) && /\binvite\b/.test(text)) {
+    return { intent: "help_about_platform", action: actions.GUIDE_USER, data: { topic: "invite_friends" } };
+  }
+
+  if (/\b(create|make|start|new)\b/.test(text) && /\broom\b/.test(text)) {
+    const friends = extractFriendNames(message);
+    const privacy = /\bprivate\b/.test(text) ? "private" : /\bpublic\b/.test(text) ? "public" : "public";
+    return {
+      intent: "create_room",
+      action: friends.length ? actions.CREATE_ROOM_AND_INVITE_FRIENDS : actions.CREATE_ROOM,
+      data: {
+        room: {
+          name: extractRoomName(message),
+          privacy,
+          eventType: extractEventType(message),
+          description: extractDescription(message),
+        },
+        ...(friends.length ? { friends } : {}),
+      },
+    };
+  }
+
+  if (/\b(show|list|view)\b/.test(text) && /\b(my\s+)?rooms?\b/.test(text)) {
+    return { intent: "help_about_platform", action: actions.LIST_ROOMS, data: {} };
+  }
+
+  if (/\b(delete|remove)\b/.test(text) && /\broom\b/.test(text)) {
+    return { intent: "delete_room", action: actions.DELETE_ROOM, data: { roomRef: currentRoomRef } };
+  }
+
+  if (/\b(make|change|update|rename)\b/.test(text) && /\b(room|private|public)\b/.test(text)) {
+    const update = extractUpdatePlan(message, currentPage);
+    if (update) {
+      return { intent: "update_room", ...update };
+    }
+  }
+
+  if (/\binvite\b/.test(text) && /\b(friend|friends)\b/.test(text)) {
+    return {
+      intent: "invite_friends",
+      action: actions.INVITE_FRIENDS,
+      data: { roomRef: currentRoomRef, friends: extractFriendNames(message) },
+    };
+  }
+
+  if (/\b(show|list|view)\b/.test(text) && /\b(my\s+)?friends?\b/.test(text)) {
+    return { intent: "help_about_platform", action: actions.LIST_FRIENDS, data: {} };
+  }
+
+  if (/\bjoin\b/.test(text) && /\broom\b/.test(text)) {
+    return { intent: "join_room", action: actions.GUIDE_USER, data: { topic: "join_room" } };
+  }
+
+  if (/\bupload\b/.test(text) && /\b(photo|photos)\b/.test(text)) {
+    return { intent: "upload_photo_help", action: actions.GUIDE_USER, data: { topic: "upload_photo" } };
+  }
+
+  if (/\bdownload\b/.test(text) && /\b(photo|photos|all|gallery)\b/.test(text)) {
+    return { intent: "download_photo_help", action: actions.GUIDE_USER, data: { topic: "download_photo" } };
+  }
+
+  if (/\b(find|search|show|recommend)\b/.test(text) && /\bphotographer/.test(text)) {
+    const location = message.match(/\bin\s+([a-z\s-]+?)(?:[.?!]|$)/i)?.[1]?.trim();
+    return {
+      intent: "find_photographer",
+      action: actions.SEARCH_PHOTOGRAPHERS,
+      data: { query: { ...(location ? { location } : {}), eventType: extractEventType(message) } },
+    };
+  }
+
+  if (/\b(book|booking request)\b/.test(text) && /\bphotographer/.test(text)) {
+    return {
+      intent: "create_booking_request",
+      action: actions.SEND_BOOKING_REQUEST,
+      data: { photographer: "", booking: { eventType: extractEventType(message), eventDate: extractDateValue(message) } },
+    };
+  }
+
+  if (/\b(accept|reject|refuse|complete|cancel)\b/.test(text) && /\bbooking/.test(text)) {
+    const status = /\baccept/.test(text)
+      ? "accepted"
+      : /\bcomplete/.test(text)
+        ? "completed"
+        : /\b(cancel|reject|refuse)/.test(text)
+          ? "rejected"
+          : "";
+    return { intent: "manage_booking", action: actions.UPDATE_BOOKING_REQUEST, data: { bookingRequest: "", status } };
+  }
+
+  if (/\b(profile|account settings?)\b/.test(text)) {
+    return { intent: "account_settings_help", action: actions.GUIDE_USER, data: { topic: "account_settings" } };
+  }
+
+  if (/\b(account type|premium|standard|plan)\b/.test(text)) {
+    return { intent: "billing_or_plan_help", action: actions.SHOW_CURRENT_PLAN, data: {} };
+  }
+
+  return { intent: "unknown_pixroom_request", action: actions.GUIDE_USER, data: {} };
 }
 
 function enrichActionPlan({ plan, message, currentPage }) {
@@ -443,6 +571,7 @@ function enrichActionPlan({ plan, message, currentPage }) {
     const nextAction = friends.length ? actions.CREATE_ROOM_AND_INVITE_FRIENDS : actionName;
 
     return {
+      intent: plan.intent,
       action: nextAction,
       data: mergeRoomDefaultsForConfirmation(nextAction, {
         ...data,
@@ -457,6 +586,7 @@ function enrichActionPlan({ plan, message, currentPage }) {
 
   if (actionName === actions.INVITE_FRIENDS && extractCurrentRoomRef(currentPage)) {
     return {
+      intent: plan.intent,
       action: actionName,
       data: {
         ...data,
@@ -468,6 +598,7 @@ function enrichActionPlan({ plan, message, currentPage }) {
 
   if (actionName === actions.UPDATE_ROOM && !data.roomRef && extractCurrentRoomRef(currentPage)) {
     return {
+      intent: plan.intent,
       action: actionName,
       data: {
         ...data,
@@ -476,7 +607,7 @@ function enrichActionPlan({ plan, message, currentPage }) {
     };
   }
 
-  return { action: actionName, data };
+  return { intent: plan.intent, action: actionName, data };
 }
 
 function fallbackPlan(message) {
@@ -555,7 +686,7 @@ function fallbackPlan(message) {
     return { action: actions.SEARCH_PHOTOGRAPHERS, data: { query: {} } };
   }
 
-  return { action: actions.EXPLAIN_CAPABILITIES, data: {} };
+  return { intent: "out_of_scope", action: actions.OUT_OF_SCOPE, data: {} };
 }
 
 const safeDefaultFields = new Set([
@@ -596,7 +727,7 @@ function fillSafeDefaults(actionName, data = {}) {
   }
 
   if (!nextData.room.privacy) {
-    nextData.room.privacy = "private";
+    nextData.room.privacy = "public";
   }
 
   if (!nextData.room.eventDate) {
@@ -706,12 +837,12 @@ async function extractActionPlan({ message, currentPage, user }) {
 
   const availableActions = Object.values(actions).join(", ");
   const completion = await client.chat.completions.create({
-    model: "gpt-4o-mini",
+    model: env.aiModel,
     response_format: { type: "json_object" },
     messages: [
       {
         role: "system",
-        content: `You are the PixRoom+ platform AI agent planner.
+        content: `You are the PixRoom+ assistant action planner. You only process PixRoom+ platform requests.
 Return only JSON with this shape:
 {
   "action": "ONE_OF_THE_ALLOWED_ACTIONS",
@@ -721,6 +852,7 @@ Return only JSON with this shape:
 Allowed actions:
 ${availableActions}
 
+Use OUT_OF_SCOPE for any question unrelated to PixRoom+, including general knowledge, programming, math, history, business, and casual requests unrelated to the platform.
 Use only these action names. If the user only asks what you can do, use EXPLAIN_CAPABILITIES.
 If the user asks about a feature that is not executable, use GUIDE_USER or EXPLAIN_CAPABILITIES.
 Never invent IDs. If names, room names, photographer names, or emails are missing, leave the required field empty.
@@ -739,7 +871,7 @@ Map "comment on a photo" to COMMENT_ON_PHOTO using room-level comment if the app
         role: "system",
         content: `Current page: ${normalizeContextValue(currentPage)}
 User role: ${user.role}
-User plan: ${user.subscriptionPlan}
+User account type: ${getPlanFeatures(user).accountType}
 
 PixRoom+ knowledge:
 ${pixroomKnowledge}`,
@@ -760,22 +892,23 @@ async function answerWithKnowledge({ message, currentPage, user }) {
   }
 
   const completion = await client.chat.completions.create({
-    model: "gpt-4o-mini",
+    model: env.aiModel,
     messages: [
       {
         role: "system",
-        content: `You are the PixRoom+ AI Assistant.
-Use only the provided PixRoom+ knowledge.
+        content: `You are the PixRoom+ Assistant. You only answer PixRoom+ platform questions.
+You can help with rooms, photos, invitations, friends, photographers, bookings, settings, account types, and platform navigation.
+Refuse unrelated questions using the simple PixRoom+ scope refusal message.
+Use only the provided PixRoom+ knowledge and never invent unsupported features.
 Answer simply and clearly.
-Politely redirect unrelated questions back to PixRoom+.
-Do not discuss technical backend details unless explicitly asked.`,
+Ask one short follow-up question when required. Respect the user's role, account type, and permissions.
+Do not expose technical implementation details.`,
       },
       {
         role: "system",
         content: `Current page: ${normalizeContextValue(currentPage)}
 User role: ${user.role}
-User plan: ${user.subscriptionPlan}
-Subscription status: ${user.subscriptionStatus}
+User account type: ${getPlanFeatures(user).accountType}
 
 PixRoom+ knowledge:
 ${pixroomKnowledge}`,
@@ -805,20 +938,35 @@ async function executeAction({ actionName, data, req, user }) {
 export async function handleAssistantMessage({ body, req, user }) {
   const { currentPage, message } = body;
   const pendingAction = body.pendingAction || getStoredPendingAction(user);
-  console.log("AI user message:", redactSensitiveText(message));
-  console.log("Pending action:", pendingAction);
 
   if (!message?.trim()) {
     throw new AppError("Please enter a message.");
   }
 
+  if (message.trim().length > 2000) {
+    throw new AppError("Keep assistant messages under 2,000 characters.");
+  }
+
   const features = getPlanFeatures(user);
 
   if (!features.canUseAssistant) {
-    throw new AppError("This feature is available in Premium. Upgrade to unlock AI assistant and private rooms.", 403);
+    throw new AppError("PixRoom+ Assistant access is included with Premium User and Photographer account types.", 403);
   }
 
-  if (pendingAction?.action && pendingAction?.data) {
+  const replacementPlan = pendingAction?.action ? getSecurityActionPlan(message) || getScopedIntentPlan(message, currentPage) : null;
+  const replacesPendingAction =
+    pendingAction?.action &&
+    replacementPlan &&
+    ![actions.OUT_OF_SCOPE, actions.GUIDE_USER, actions.EXPLAIN_CAPABILITIES].includes(replacementPlan.action) &&
+    normalizeActionName(replacementPlan.action) !== normalizeActionName(pendingAction.action) &&
+    !isConfirmationMessage(message) &&
+    !isCancellationMessage(message);
+
+  if (replacesPendingAction) {
+    storePendingAction(user, null);
+  }
+
+  if (pendingAction?.action && pendingAction?.data && !replacesPendingAction) {
     const pendingActionName = normalizeActionName(pendingAction.action);
 
     if (isCancellationMessage(message)) {
@@ -931,9 +1079,7 @@ export async function handleAssistantMessage({ body, req, user }) {
     }
 
     if (isConfirmationMessage(message)) {
-      console.log("Executing action:", pendingActionName);
       const result = await executeAction({ actionName: pendingActionName, data: pendingAction.data, req, user });
-      console.log("Execution result:", result);
       storePendingAction(user, null);
 
       return buildAgentResponse({
@@ -947,23 +1093,26 @@ export async function handleAssistantMessage({ body, req, user }) {
     storePendingAction(user, null);
   }
 
-  const extractedPlan = getSecurityActionPlan(message) || (await extractActionPlan({ message, currentPage, user }));
+  const extractedPlan =
+    getSecurityActionPlan(message) ||
+    getScopedIntentPlan(message, currentPage) ||
+    (await extractActionPlan({ message, currentPage, user }));
   const plan = enrichActionPlan({ plan: extractedPlan, message, currentPage });
   const actionName = normalizeActionName(plan.action);
+  const intent = plan.intent;
   const data = plan.data || {};
   const action = assistantActions[actionName];
-  console.log("Detected intent:", actionName);
-  console.log("Extracted data:", data);
 
   if (!action) {
     throw new AppError("This assistant action is not allowed.", 403);
   }
 
-  if (actionName === actions.EXPLAIN_CAPABILITIES) {
+  if (actionName === actions.EXPLAIN_CAPABILITIES && intent !== "help_about_platform") {
     const result = await answerWithKnowledge({ message, currentPage, user });
 
     return buildAgentResponse({
       actionName,
+      intent,
       data,
       message: result.message,
       result: result.result,
@@ -980,13 +1129,16 @@ export async function handleAssistantMessage({ body, req, user }) {
     const messageText =
       isTemporaryValueMessage(message) && strictMissingFields.length
         ? getStrictMissingMessage(strictMissingFields)
-        : `Some information is missing. You can provide it, or say 'pass' and I will use temporary values when possible. Missing: ${missingFields.join(", ")}.`;
+        : (actionName === actions.CREATE_ROOM || actionName === actions.CREATE_ROOM_AND_INVITE_FRIENDS) &&
+            missingFields.includes("room.name")
+          ? `Sure. What name do you want for this ${data.room?.eventType || "event"} room?`
+          : `I need one more detail: ${getStrictMissingMessage(missingFields)}`;
     const nextPendingAction = buildPendingAction(actionName, data, missingFields, "WAITING_FOR_MISSING_FIELDS");
     storePendingAction(user, nextPendingAction);
-    console.log("Pending action:", nextPendingAction);
 
     return buildAgentResponse({
       actionName,
+      intent,
       data,
       missingFields,
       pendingAction: nextPendingAction,
@@ -999,23 +1151,22 @@ export async function handleAssistantMessage({ body, req, user }) {
   if (action.requiresConfirmation) {
     const nextPendingAction = buildPendingAction(actionName, data);
     storePendingAction(user, nextPendingAction);
-    console.log("Pending action:", nextPendingAction);
 
     return buildAgentResponse({
       actionName,
+      intent,
       data,
       pendingAction: nextPendingAction,
       message: buildConfirmationMessage(actionName, data),
     });
   }
 
-  console.log("Executing action:", actionName);
   const result = await executeAction({ actionName, data, req, user });
-  console.log("Execution result:", result);
   storePendingAction(user, null);
 
   return buildAgentResponse({
     actionName,
+    intent,
     data,
     message: result.message,
     result,

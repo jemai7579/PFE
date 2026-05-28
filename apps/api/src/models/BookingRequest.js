@@ -39,4 +39,7 @@ const bookingRequestSchema = new mongoose.Schema(
   },
 );
 
+bookingRequestSchema.index({ client: 1, createdAt: -1 });
+bookingRequestSchema.index({ photographer: 1, createdAt: -1 });
+
 export const BookingRequest = mongoose.model("BookingRequest", bookingRequestSchema);

@@ -14,8 +14,6 @@ export const updateProfile = asyncHandler(async (req, res) => {
     displayName,
     priceRange,
     portfolioImages,
-    rating,
-    reviewCount,
     isAvailable,
     profilePhoto,
     servicePackages,
@@ -33,8 +31,6 @@ export const updateProfile = asyncHandler(async (req, res) => {
     displayName,
     priceRange,
     portfolioImages,
-    rating,
-    reviewCount,
     isAvailable,
     profilePhoto,
     servicePackages,
@@ -44,14 +40,14 @@ export const updateProfile = asyncHandler(async (req, res) => {
   ];
 
   if (photographerFields.some((value) => value !== undefined) && !getPlanFeatures(user).canUsePhotographerTools) {
-    throw new AppError("Photographer tools are available only for Photographer Pro accounts.", 403);
+    throw new AppError("Photographer tools are available only for Photographer accounts.", 403);
   }
 
   if (name) {
     user.name = name.trim();
   }
 
-  if (user.role === "photographer") {
+  if (getPlanFeatures(user).canUsePhotographerTools) {
     user.photographerProfile = {
       ...user.photographerProfile?.toObject?.(),
       displayName: displayName ?? user.photographerProfile.displayName ?? user.name,
@@ -71,14 +67,8 @@ export const updateProfile = asyncHandler(async (req, res) => {
       portfolioImages: Array.isArray(portfolioImages)
         ? portfolioImages.filter(Boolean)
         : user.photographerProfile.portfolioImages,
-      rating:
-        typeof rating === "number" && !Number.isNaN(rating)
-          ? rating
-          : user.photographerProfile.rating,
-      reviewCount:
-        typeof reviewCount === "number" && !Number.isNaN(reviewCount)
-          ? reviewCount
-          : user.photographerProfile.reviewCount,
+      rating: user.photographerProfile.rating,
+      reviewCount: user.photographerProfile.reviewCount,
       isAvailable:
         typeof isAvailable === "boolean" ? isAvailable : user.photographerProfile.isAvailable,
       servicePackages: Array.isArray(servicePackages)
@@ -106,6 +96,7 @@ export const updateProfile = asyncHandler(async (req, res) => {
       name: user.name,
       email: user.email,
       role: user.role,
+      accountType: getPlanFeatures(user).accountType,
       subscriptionPlan: user.subscriptionPlan,
       subscriptionStatus: user.subscriptionStatus,
       trialEndsAt: user.trialEndsAt,

@@ -36,9 +36,9 @@ function PhotographerModal({ onClose, onRequest, photographer }) {
   const gallery = [photographer.profilePhoto, ...(photographer.portfolioImages || [])].filter(Boolean);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/35 px-4 py-6 backdrop-blur-sm">
-      <div className="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-[32px] border border-white/70 bg-white shadow-[0_25px_80px_rgba(15,23,42,0.25)]">
-        <div className="flex items-start justify-between gap-4 border-b border-slate-200 px-6 py-5">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/35 backdrop-blur-sm sm:items-center sm:px-4 sm:py-6">
+      <div className="max-h-[96dvh] w-full max-w-4xl overflow-y-auto rounded-t-[28px] border border-white/70 bg-white shadow-[0_25px_80px_rgba(15,23,42,0.25)] sm:max-h-[90dvh] sm:rounded-[32px]">
+        <div className="flex flex-col gap-4 border-b border-slate-200 px-4 py-4 sm:flex-row sm:items-start sm:justify-between sm:px-6 sm:py-5">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.24em] text-orange-700">Photographer profile</p>
             <h3 className="mt-2 text-2xl font-semibold tracking-tight text-slate-950">{photographer.name}</h3>
@@ -48,7 +48,7 @@ function PhotographerModal({ onClose, onRequest, photographer }) {
           </div>
 
           <button
-            className="inline-flex h-11 items-center justify-center rounded-2xl border border-slate-200 px-4 text-sm font-semibold text-slate-600 transition hover:border-slate-300 hover:bg-slate-50"
+            className="inline-flex h-11 w-full items-center justify-center rounded-2xl border border-slate-200 px-4 text-sm font-semibold text-slate-600 transition hover:border-slate-300 hover:bg-slate-50 sm:w-auto"
             onClick={onClose}
             type="button"
           >
@@ -56,7 +56,7 @@ function PhotographerModal({ onClose, onRequest, photographer }) {
           </button>
         </div>
 
-        <div className="grid gap-6 px-6 py-6 lg:grid-cols-[1fr_1fr]">
+        <div className="grid gap-6 px-4 py-5 sm:px-6 sm:py-6 lg:grid-cols-[1fr_1fr]">
           <div className="space-y-4">
             {gallery.length ? (
               <div className="grid gap-3 sm:grid-cols-2">
@@ -101,10 +101,10 @@ function PhotographerModal({ onClose, onRequest, photographer }) {
               <div className="flex items-center gap-3">
                 <Star className="h-5 w-5 text-amber-500" />
                 <p className="font-semibold text-slate-900">
-                  {photographer.rating || 0} / 5 from {photographer.reviewCount || 0} reviews
+                  Reviews are not available yet
                 </p>
               </div>
-              <button className="app-btn-primary mt-4 inline-flex h-11 items-center justify-center px-4 text-sm" onClick={() => onRequest(photographer)} type="button">
+              <button className="app-btn-primary mt-4 inline-flex h-11 w-full items-center justify-center px-4 text-sm sm:w-auto" onClick={() => onRequest(photographer)} type="button">
                 Choose photographer
               </button>
             </div>
@@ -121,15 +121,15 @@ function BookingModal({ error, form, isSubmitting, onChange, onClose, onSubmit, 
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/35 px-4 py-6 backdrop-blur-sm">
-      <div className="w-full max-w-2xl rounded-[32px] border border-white/70 bg-white shadow-[0_25px_80px_rgba(15,23,42,0.25)]">
-        <div className="flex items-start justify-between gap-4 border-b border-slate-200 px-6 py-5">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/35 backdrop-blur-sm sm:items-center sm:px-4 sm:py-6">
+      <div className="max-h-[96dvh] w-full max-w-2xl overflow-y-auto rounded-t-[28px] border border-white/70 bg-white shadow-[0_25px_80px_rgba(15,23,42,0.25)] sm:max-h-[90dvh] sm:rounded-[32px]">
+        <div className="flex flex-col gap-4 border-b border-slate-200 px-4 py-4 sm:flex-row sm:items-start sm:justify-between sm:px-6 sm:py-5">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.24em] text-orange-700">Choose photographer</p>
             <h3 className="mt-2 text-2xl font-semibold tracking-tight text-slate-950">{photographer.name}</h3>
           </div>
           <button
-            className="inline-flex h-11 items-center justify-center rounded-2xl border border-slate-200 px-4 text-sm font-semibold text-slate-600 transition hover:border-slate-300 hover:bg-slate-50"
+            className="inline-flex h-11 w-full items-center justify-center rounded-2xl border border-slate-200 px-4 text-sm font-semibold text-slate-600 transition hover:border-slate-300 hover:bg-slate-50 sm:w-auto"
             onClick={onClose}
             type="button"
           >
@@ -137,7 +137,7 @@ function BookingModal({ error, form, isSubmitting, onChange, onClose, onSubmit, 
           </button>
         </div>
 
-        <form className="space-y-4 px-6 py-6" onSubmit={onSubmit}>
+        <form className="space-y-4 px-4 py-5 sm:px-6 sm:py-6" onSubmit={onSubmit}>
           {error ? (
             <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
               {error}
@@ -191,7 +191,7 @@ function BookingModal({ error, form, isSubmitting, onChange, onClose, onSubmit, 
             />
           </label>
 
-          <button className="app-btn-primary inline-flex h-12 items-center justify-center px-5 text-sm disabled:cursor-not-allowed disabled:opacity-60" disabled={isSubmitting} type="submit">
+          <button className="app-btn-primary inline-flex h-12 w-full items-center justify-center px-5 text-sm disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto" disabled={isSubmitting} type="submit">
             {isSubmitting ? "Sending..." : "Send request"}
           </button>
         </form>
@@ -459,7 +459,7 @@ export function MarketplacePage() {
               </div>
             </div>
 
-            <div className="mt-5 grid gap-4">
+            <div className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-1">
               <label className="block">
                 <span className="mb-2 block text-sm font-medium text-slate-700">Location</span>
                 <input
@@ -507,12 +507,12 @@ export function MarketplacePage() {
               </label>
             </div>
 
-            <div className="mt-5 flex flex-wrap gap-3">
-              <button className="app-btn-secondary inline-flex h-11 items-center justify-center gap-2 px-4 text-sm" onClick={handleClearFilters} type="button">
+            <div className="mt-5 grid gap-3 sm:flex sm:flex-wrap">
+              <button className="app-btn-secondary inline-flex h-11 w-full items-center justify-center gap-2 px-4 text-sm sm:w-auto" onClick={handleClearFilters} type="button">
                 <RotateCcw className="h-4 w-4" />
                 Clear filters
               </button>
-              <button className="app-btn-secondary inline-flex h-11 items-center justify-center gap-2 px-4 text-sm" onClick={handleResetSkipped} type="button">
+              <button className="app-btn-secondary inline-flex h-11 w-full items-center justify-center gap-2 px-4 text-sm sm:w-auto" onClick={handleResetSkipped} type="button">
                 <RotateCcw className="h-4 w-4" />
                 {isResettingSkipped ? "Resetting..." : "Show hidden photographers"}
               </button>
@@ -520,11 +520,11 @@ export function MarketplacePage() {
           </section>
 
           <section className="rounded-[32px] border border-white/80 bg-white/88 p-6 shadow-[0_22px_55px_rgba(15,23,42,0.06)]">
-            <div className="flex items-center justify-between gap-4">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <h3 className="text-xl font-semibold text-slate-950">Photographers</h3>
                 <p className="mt-2 text-sm text-slate-500">
-                  Compare the basics first: photo, location, specialty, price, and rating.
+                  Compare the basics first: photo, location, specialty, price, and availability.
                 </p>
               </div>
               <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
@@ -585,7 +585,7 @@ export function MarketplacePage() {
 
                         <p className="mt-4 inline-flex items-center gap-2 text-sm text-slate-600">
                           <Star className="h-4 w-4 text-amber-500" />
-                          {photographer.rating || 0} ({photographer.reviewCount || 0} reviews)
+                          No verified reviews yet
                         </p>
 
                         <div className="mt-5 flex flex-wrap gap-2">

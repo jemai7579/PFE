@@ -1,9 +1,7 @@
-export const pricingPlans = [
+export const accountTypes = [
   {
     name: "Standard User",
     badge: "For everyday events",
-    price: "19 DT",
-    period: "/month",
     description: "For normal users who want to create event rooms and share photos with friends.",
     features: [
       "Create and manage event photo rooms",
@@ -15,15 +13,13 @@ export const pricingPlans = [
       "Access to photographer marketplace",
       "Basic support",
     ],
-    limitations: ["No AI assistant advanced actions", "No private premium rooms", "No advanced privacy controls"],
-    ctaLabel: "Start with Standard",
-    plan: "standard",
+    limitations: ["Public rooms only", "AI assistant is not included"],
+    ctaLabel: "Choose Standard",
+    accountType: "standard",
   },
   {
     name: "Premium User",
-    badge: "Most Popular",
-    price: "49 DT",
-    period: "/month",
+    badge: "Private sharing and AI",
     description: "For users who want the full PixRoom+ experience with private rooms and AI features.",
     features: [
       "Everything in Standard User",
@@ -31,37 +27,34 @@ export const pricingPlans = [
       "Unlimited room creation",
       "AI assistant access",
       "AI can create rooms, invite friends, update room details, and guide you",
-      "Advanced privacy controls",
-      "Better guest and invitation management",
-      "Priority experience",
+      "Authenticated photo access inside rooms",
       "Best for weddings, birthdays, family events, and recurring events",
     ],
-    ctaLabel: "Go Premium",
-    plan: "premium",
+    ctaLabel: "Choose Premium",
+    accountType: "premium",
     featured: true,
   },
   {
-    name: "Photographer Pro",
+    name: "Photographer",
     badge: "For professionals",
-    price: "99 DT",
-    period: "/month",
     description: "For photographers who want visibility, clients, and professional event management.",
     features: [
       "Professional photographer profile",
       "Portfolio showcase",
-      "Add specialties, city, prices, and packages",
+      "Add specialties, city, and service packages",
       "Receive booking requests from users",
       "Manage client event rooms",
       "Get discovered in the marketplace",
       "Build trust with a professional profile",
-      "Access to premium room tools",
-      "Better visibility inside PixRoom+",
+      "Access to premium room and AI tools",
       "Ideal for studios, freelancers, and event photographers",
     ],
-    ctaLabel: "Join as Photographer",
-    plan: "photographer",
+    ctaLabel: "Choose Photographer",
+    accountType: "photographer",
   },
 ];
+
+export const pricingPlans = accountTypes.map((item) => ({ ...item, plan: item.accountType }));
 
 export const planValueCards = [
   {
@@ -80,6 +73,6 @@ export const planValueCards = [
 
 export const planComparison = [
   ["Standard", "Basic rooms and sharing"],
-  ["Premium", "AI + private rooms + advanced controls"],
+  ["Premium", "AI assistant + private rooms"],
   ["Photographer", "Marketplace + bookings + client management"],
 ];

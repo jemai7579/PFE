@@ -1,6 +1,6 @@
 import { DemoActionButton } from "../../components/demo/DemoActionButton";
 import { DemoLockedNotice } from "../../components/demo/DemoLockedNotice";
-import { useDemo } from "../../contexts/DemoContext";
+import { useDemo } from "../../hooks/useDemo";
 
 export function DemoActivityPage() {
   const { workspace } = useDemo();

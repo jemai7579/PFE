@@ -18,19 +18,22 @@ import {
   X,
 } from "lucide-react";
 import { InviteFriendsModal } from "../../components/InviteFriendsModal";
+import { SecureRoomPhoto } from "../../components/SecureRoomPhoto";
 import { StatusBadge } from "../../components/StatusBadge";
 import { useAuth } from "../../hooks/useAuth";
-import { api, getAssetUrl } from "../../lib/api";
+import { api } from "../../lib/api";
 
 const photoTabs = [
   { id: "all", label: "All photos" },
   { id: "guest", label: "Guest photos" },
   { id: "photographer", label: "Photographer photos" },
 ];
+const supportedImageTypes = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
+const maximumImageSize = 10 * 1024 * 1024;
 
 function getPhotographerUploads(uploads) {
   return uploads.filter((upload) => {
-    const role = upload.uploadedBy?.role || upload.uploadedBy?.userRole;
+    const role = upload.uploadedBy?.accountType || upload.uploadedBy?.role || upload.uploadedBy?.userRole;
     return (
       role === "photographer" ||
       upload.category === "photographer" ||
@@ -41,7 +44,7 @@ function getPhotographerUploads(uploads) {
 }
 
 function getPhotoTypeLabel(upload) {
-  const role = upload.uploadedBy?.role || upload.uploadedBy?.userRole;
+  const role = upload.uploadedBy?.accountType || upload.uploadedBy?.role || upload.uploadedBy?.userRole;
 
   return role === "photographer" ||
     upload.category === "photographer" ||
@@ -203,6 +206,16 @@ export function RoomDetailsPage() {
 
     if (!file) {
       setError("Choose a photo first.");
+      return;
+    }
+
+    if (!supportedImageTypes.has(file.type)) {
+      setError("Please upload an image file.");
+      return;
+    }
+
+    if (file.size > maximumImageSize) {
+      setError("This image is too large. Please choose a smaller image.");
       return;
     }
 
@@ -433,7 +446,7 @@ export function RoomDetailsPage() {
   const pendingInvitations = roomInvitations.filter((invitation) => invitation.status === "pending");
   const acceptedInvitations = roomInvitations.filter((invitation) => invitation.status === "accepted");
   const photographerInvitations = roomInvitations.filter(
-    (invitation) => invitation.invitee?.role === "photographer",
+    (invitation) => invitation.invitee?.accountType === "photographer",
   );
   const photographerInvitationById = new Map(
     photographerInvitations.map((invitation) => [invitation.invitee?.id, invitation]),
@@ -450,7 +463,7 @@ export function RoomDetailsPage() {
           aria-label="Photo preview"
         >
           <div
-            className="relative flex max-h-full w-full max-w-6xl flex-col overflow-hidden rounded-[30px] border border-white/15 bg-[linear-gradient(180deg,rgba(255,250,245,0.98)_0%,rgba(255,255,255,0.97)_100%)] shadow-[0_32px_90px_rgba(15,23,42,0.35)] lg:flex-row"
+            className="relative flex max-h-full w-full max-w-6xl flex-col overflow-y-auto rounded-[24px] border border-white/15 bg-[linear-gradient(180deg,rgba(255,250,245,0.98)_0%,rgba(255,255,255,0.97)_100%)] shadow-[0_32px_90px_rgba(15,23,42,0.35)] sm:rounded-[30px] lg:flex-row lg:overflow-hidden"
             onClick={(event) => event.stopPropagation()}
           >
             <button
@@ -462,7 +475,7 @@ export function RoomDetailsPage() {
               <X className="h-5 w-5" />
             </button>
 
-            <div className="relative flex min-h-[320px] flex-1 items-center justify-center bg-[radial-gradient(circle_at_top,rgba(255,255,255,0.28),transparent_55%),linear-gradient(180deg,#1e293b_0%,#0f172a_100%)] p-4 sm:p-6">
+            <div className="relative flex min-h-[250px] flex-1 items-center justify-center bg-[radial-gradient(circle_at_top,rgba(255,255,255,0.28),transparent_55%),linear-gradient(180deg,#1e293b_0%,#0f172a_100%)] p-4 sm:min-h-[320px] sm:p-6">
               <button
                 aria-label="Previous photo"
                 className="absolute left-3 top-1/2 z-10 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-2xl border border-white/15 bg-white/10 text-white backdrop-blur transition hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-40 sm:left-5"
@@ -473,10 +486,11 @@ export function RoomDetailsPage() {
                 <ChevronLeft className="h-5 w-5" />
               </button>
 
-              <img
+              <SecureRoomPhoto
                 alt={previewPhoto.originalName || "Room upload"}
                 className="max-h-[70vh] w-full rounded-[24px] object-contain lg:max-h-[78vh]"
-                src={getAssetUrl(previewPhoto.url)}
+                photoId={previewPhoto._id}
+                token={token}
               />
 
               <button
@@ -607,14 +621,14 @@ export function RoomDetailsPage() {
                   "Invite people, upload behind-the-scenes moments, and keep your final gallery here too."}
               </p>
 
-              <div className="mt-6 flex flex-wrap gap-3">
+              <div className="mt-6 grid gap-3 sm:flex sm:flex-wrap">
                 {room.canManageInvitations ? (
-                  <button className="app-btn-primary inline-flex h-12 items-center justify-center gap-2 px-5 text-sm" onClick={() => setIsInviteModalOpen(true)} type="button">
+                  <button className="app-btn-primary inline-flex h-12 w-full items-center justify-center gap-2 px-5 text-sm sm:w-auto" onClick={() => setIsInviteModalOpen(true)} type="button">
                     <MailPlus className="h-4 w-4" />
                     Invite people
                   </button>
                 ) : null}
-                <label className="app-btn-secondary inline-flex h-12 cursor-pointer items-center justify-center gap-2 px-5 text-sm">
+                <label className="app-btn-secondary inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 px-5 text-sm sm:w-auto">
                   <UploadCloud className="h-4 w-4" />
                   Upload photos
                   <input
@@ -624,7 +638,7 @@ export function RoomDetailsPage() {
                     type="file"
                   />
                 </label>
-                <Link className="app-btn-secondary inline-flex h-12 items-center justify-center gap-2 px-5 text-sm" to="/app/photographers">
+                <Link className="app-btn-secondary inline-flex h-12 w-full items-center justify-center gap-2 px-5 text-sm sm:w-auto" to="/app/photographers">
                   <Search className="h-4 w-4" />
                   Choose photographer
                 </Link>
@@ -646,12 +660,12 @@ export function RoomDetailsPage() {
               </div>
 
               <div className="rounded-[28px] border border-slate-200 bg-white/90 p-5">
-                <div className="flex items-center justify-between gap-3">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <p className="text-sm font-semibold text-slate-900">Room code</p>
-                    <p className="mt-1 text-2xl font-semibold tracking-[0.18em] text-slate-950">{room.code}</p>
+                    <p className="mt-1 break-all text-2xl font-semibold tracking-[0.18em] text-slate-950">{room.code}</p>
                   </div>
-                  <button className="app-btn-secondary inline-flex h-11 items-center justify-center gap-2 px-4 text-sm" onClick={handleCopyCode} type="button">
+                  <button className="app-btn-secondary inline-flex h-11 w-full items-center justify-center gap-2 px-4 text-sm sm:w-auto" onClick={handleCopyCode} type="button">
                     <Copy className="h-4 w-4" />
                     Copy
                   </button>
@@ -732,7 +746,7 @@ export function RoomDetailsPage() {
                   </p>
                 </div>
 
-                <div className="flex flex-wrap gap-2">
+                <div className="grid gap-2 sm:flex sm:flex-wrap">
                   <button
                     className="inline-flex min-h-11 items-center justify-center rounded-2xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-orange-200 hover:bg-orange-50 disabled:cursor-not-allowed disabled:opacity-60"
                     disabled={!activeUploadIds.length || areAllActiveSelected}
@@ -804,10 +818,11 @@ export function RoomDetailsPage() {
                         onClick={() => openPreview(upload._id)}
                         type="button"
                       >
-                        <img
+                        <SecureRoomPhoto
                           alt={upload.originalName || "Room upload"}
                           className="aspect-[4/3] w-full object-cover transition duration-200 hover:scale-[1.01]"
-                          src={getAssetUrl(upload.url)}
+                          photoId={upload._id}
+                          token={token}
                         />
                       </button>
                       <button
@@ -985,7 +1000,7 @@ export function RoomDetailsPage() {
                           <div>
                             <p className="font-medium text-slate-900">{photographer.name}</p>
                             <p className="mt-1 text-sm text-slate-500">
-                              {photographer.location || photographer.email}
+                              {photographer.location || "Location not provided"}
                             </p>
                           </div>
                           <div className="flex flex-wrap items-center gap-2">
@@ -1036,7 +1051,6 @@ export function RoomDetailsPage() {
                       <div className="flex items-start justify-between gap-3">
                         <div>
                           <p className="font-medium text-slate-900">{invitation.invitee?.name}</p>
-                          <p className="mt-1 text-sm text-slate-500">{invitation.invitee?.email}</p>
                         </div>
                         <StatusBadge status={invitation.status} />
                       </div>

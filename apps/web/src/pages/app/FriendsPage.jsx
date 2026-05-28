@@ -22,7 +22,7 @@ function PersonCard({ actions, subtitle, title, user }) {
           <h3 className="text-lg font-semibold text-slate-950">{title || user.name}</h3>
           {user.status ? <StatusBadge status={user.status} /> : null}
         </div>
-        <p className="mt-2 text-sm text-slate-500">{user.email}</p>
+        <p className="mt-2 text-sm text-slate-500">PixRoom+ member</p>
         <p className="mt-1 text-sm text-slate-500">{subtitle}</p>
       </div>
       {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}

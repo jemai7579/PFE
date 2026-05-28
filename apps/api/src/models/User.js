@@ -114,13 +114,18 @@ const userSchema = new mongoose.Schema(
     },
     role: {
       type: String,
-      enum: ["user", "photographer"],
+      // "photographer" is retained only for existing records; product access uses accountType.
+      enum: ["user", "admin", "photographer"],
       default: "user",
     },
     subscriptionPlan: {
       type: String,
       enum: ["free", "standard", "premium", "photographer"],
       default: "standard",
+    },
+    accountType: {
+      type: String,
+      enum: ["standard", "premium", "photographer"],
     },
     subscriptionStatus: {
       type: String,

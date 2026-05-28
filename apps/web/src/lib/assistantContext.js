@@ -40,7 +40,7 @@ export function getAssistantSuggestions(pathname, userRole) {
 
   if (pathname.startsWith("/app/settings")) {
     return [
-      "What does my current plan include?",
+      "What does my current account type include?",
       "How do I manage room privacy?",
       "How do I update my profile?",
     ];
@@ -62,6 +62,6 @@ export function buildAssistantPayload(message, { currentPage, pendingAction, use
       (typeof window !== "undefined" ? window.location.pathname : "Not provided"),
     pendingAction: pendingAction || null,
     userRole: user?.role || appUser?.role || "",
-    userPlan: user?.subscriptionPlan || appUser?.plan || "",
+    userAccountType: user?.accountType || user?.subscriptionPlan || appUser?.accountType || "",
   };
 }

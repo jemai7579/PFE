@@ -29,7 +29,7 @@ export function InviteFriendsModal({
 
     return friends.filter((friendship) => {
       const friend = friendship.user;
-      return [friend.name, friend.email, friend.location]
+      return [friend.name, friend.location]
         .filter(Boolean)
         .some((value) => value.toLowerCase().includes(term));
     });
@@ -40,9 +40,9 @@ export function InviteFriendsModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/35 px-4 py-6 backdrop-blur-sm">
-      <div className="max-h-[90vh] w-full max-w-4xl overflow-hidden rounded-[32px] border border-white/70 bg-white shadow-[0_25px_80px_rgba(15,23,42,0.25)]">
-        <div className="flex items-start justify-between gap-4 border-b border-slate-200 px-6 py-5">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/35 backdrop-blur-sm sm:items-center sm:px-4 sm:py-6">
+      <div className="max-h-[96dvh] w-full max-w-4xl overflow-hidden rounded-t-[28px] border border-white/70 bg-white shadow-[0_25px_80px_rgba(15,23,42,0.25)] sm:max-h-[90dvh] sm:rounded-[32px]">
+        <div className="flex flex-col gap-4 border-b border-slate-200 px-4 py-4 sm:flex-row sm:items-start sm:justify-between sm:px-6 sm:py-5">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.24em] text-orange-700">Invite people</p>
             <h3 className="mt-2 text-2xl font-semibold tracking-tight text-slate-950">
@@ -54,7 +54,7 @@ export function InviteFriendsModal({
           </div>
 
           <button
-            className="inline-flex h-11 items-center justify-center rounded-2xl border border-slate-200 px-4 text-sm font-semibold text-slate-600 transition hover:border-slate-300 hover:bg-slate-50"
+            className="inline-flex h-11 w-full items-center justify-center rounded-2xl border border-slate-200 px-4 text-sm font-semibold text-slate-600 transition hover:border-slate-300 hover:bg-slate-50 sm:w-auto"
             onClick={onClose}
             type="button"
           >
@@ -62,7 +62,7 @@ export function InviteFriendsModal({
           </button>
         </div>
 
-        <div className="max-h-[calc(90vh-110px)] overflow-y-auto px-6 py-5">
+        <div className="max-h-[calc(96dvh-185px)] overflow-y-auto px-4 py-5 sm:max-h-[calc(90dvh-110px)] sm:px-6">
           {error ? (
             <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
               {error}
@@ -95,7 +95,7 @@ export function InviteFriendsModal({
                 <input
                   className="app-search-input"
                   onChange={(event) => setQuery(event.target.value)}
-                  placeholder="Search a friend by name or email"
+                  placeholder="Search a friend by name or location"
                   value={query}
                 />
               </label>
@@ -118,7 +118,6 @@ export function InviteFriendsModal({
                             <h4 className="text-lg font-semibold text-slate-950">{friend.name}</h4>
                             {invitation ? <StatusBadge status={invitation.status} /> : null}
                           </div>
-                          <p className="mt-2 text-sm text-slate-500">{friend.email}</p>
                           <p className="mt-1 text-sm text-slate-500">
                             {friend.location || "Location not added yet"}
                           </p>

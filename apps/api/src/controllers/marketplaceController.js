@@ -12,7 +12,6 @@ function serializePhotographer(photographer, interest = null) {
     id: photographer._id,
     name: profile.displayName || photographer.name,
     userName: photographer.name,
-    email: photographer.email,
     profilePhoto: profile.profilePhoto || "",
     city: profile.city || profile.location || "",
     location: profile.location || profile.city || "",
@@ -46,7 +45,7 @@ function serializeInterest(interest) {
 
 export const listPhotographers = asyncHandler(async (req, res) => {
   const filters = {
-    role: "photographer",
+    accountType: "photographer",
   };
   const { location, eventType, budget, rating, availability, excludeAction } = req.query;
 
@@ -93,7 +92,7 @@ export const listPhotographers = asyncHandler(async (req, res) => {
   }
 
   const photographers = await User.find(filters)
-    .select("name email photographerProfile createdAt subscriptionPlan")
+    .select("name photographerProfile createdAt subscriptionPlan")
     .sort({ "photographerProfile.rating": -1, createdAt: -1 });
 
   let interestMap = new Map();
@@ -120,8 +119,8 @@ export const savePhotographerInterest = asyncHandler(async (req, res) => {
   const { action } = req.body;
   const photographer = await User.findOne({
     _id: req.params.photographerId,
-    role: "photographer",
-  }).select("name email photographerProfile createdAt subscriptionPlan");
+    accountType: "photographer",
+  }).select("name photographerProfile createdAt subscriptionPlan");
 
   if (!["liked", "skipped", "saved"].includes(action)) {
     throw new AppError("Choose a valid photographer action.");
@@ -162,7 +161,7 @@ export const undoPhotographerInterest = asyncHandler(async (req, res) => {
     : { user: req.user._id };
 
   const interest = await PhotographerInterest.findOne(query)
-    .populate("photographer", "name email photographerProfile createdAt subscriptionPlan")
+    .populate("photographer", "name photographerProfile createdAt subscriptionPlan")
     .sort({ updatedAt: -1 });
 
   if (!interest) {
@@ -185,7 +184,7 @@ export const resetSkippedPhotographers = asyncHandler(async (req, res) => {
     user: req.user._id,
     action: "skipped",
   })
-    .populate("photographer", "name email photographerProfile createdAt subscriptionPlan")
+    .populate("photographer", "name photographerProfile createdAt subscriptionPlan")
     .sort({ updatedAt: -1 });
 
   if (!skipped.length) {
@@ -211,7 +210,7 @@ export const listSkippedPhotographers = asyncHandler(async (req, res) => {
     user: req.user._id,
     action: "skipped",
   })
-    .populate("photographer", "name email photographerProfile createdAt subscriptionPlan")
+    .populate("photographer", "name photographerProfile createdAt subscriptionPlan")
     .sort({ updatedAt: -1 });
 
   res.json({
@@ -224,7 +223,7 @@ export const listSavedPhotographers = asyncHandler(async (req, res) => {
     user: req.user._id,
     action: { $in: ["liked", "saved"] },
   })
-    .populate("photographer", "name email photographerProfile createdAt subscriptionPlan")
+    .populate("photographer", "name photographerProfile createdAt subscriptionPlan")
     .sort({ updatedAt: -1 });
 
   res.json({
@@ -238,8 +237,8 @@ export const createBookingRequest = asyncHandler(async (req, res) => {
   const { eventType, eventDate, location, message } = req.body;
   const photographer = await User.findOne({
     _id: req.params.photographerId,
-    role: "photographer",
-  }).select("name email photographerProfile");
+    accountType: "photographer",
+  }).select("name photographerProfile");
 
   if (!photographer) {
     throw new AppError("Photographer not found.", 404);
@@ -247,6 +246,14 @@ export const createBookingRequest = asyncHandler(async (req, res) => {
 
   if (!eventType?.trim()) {
     throw new AppError("Event type is required.");
+  }
+
+  if (
+    eventType.trim().length > 80 ||
+    String(location || "").trim().length > 120 ||
+    String(message || "").trim().length > 1000
+  ) {
+    throw new AppError("Booking details are too long. Keep the event type, location, and message concise.");
   }
 
   const bookingRequest = await BookingRequest.create({
@@ -279,8 +286,8 @@ export const listMyBookingRequests = asyncHandler(async (req, res) => {
   const requests = await BookingRequest.find({
     $or: [{ client: req.user._id }, { photographer: req.user._id }],
   })
-    .populate("client", "name email")
-    .populate("photographer", "name email photographerProfile")
+    .populate("client", "name")
+    .populate("photographer", "name photographerProfile")
     .sort({ createdAt: -1 });
 
   res.json({
@@ -296,7 +303,6 @@ export const listMyBookingRequests = asyncHandler(async (req, res) => {
         ? {
             id: request.client._id,
             name: request.client.name,
-            email: request.client.email,
           }
         : null,
       photographer: request.photographer
@@ -304,7 +310,6 @@ export const listMyBookingRequests = asyncHandler(async (req, res) => {
             id: request.photographer._id,
             name:
               request.photographer.photographerProfile?.displayName || request.photographer.name,
-            email: request.photographer.email,
           }
         : null,
     })),
@@ -315,12 +320,12 @@ export const updateBookingRequestStatus = asyncHandler(async (req, res) => {
   const { status } = req.body;
 
   if (!getPlanFeatures(req.user).canManageBookingRequests) {
-    throw new AppError("Photographer tools are available only for Photographer Pro accounts.", 403);
+    throw new AppError("Photographer tools are available only for Photographer accounts.", 403);
   }
 
   const bookingRequest = await BookingRequest.findById(req.params.requestId)
-    .populate("client", "name email")
-    .populate("photographer", "name email photographerProfile");
+    .populate("client", "name")
+    .populate("photographer", "name photographerProfile");
 
   if (!bookingRequest) {
     throw new AppError("Booking request not found.", 404);
@@ -351,7 +356,6 @@ export const updateBookingRequestStatus = asyncHandler(async (req, res) => {
         ? {
             id: bookingRequest.client._id,
             name: bookingRequest.client.name,
-            email: bookingRequest.client.email,
           }
         : null,
       photographer: bookingRequest.photographer
@@ -360,7 +364,6 @@ export const updateBookingRequestStatus = asyncHandler(async (req, res) => {
             name:
               bookingRequest.photographer.photographerProfile?.displayName ||
               bookingRequest.photographer.name,
-            email: bookingRequest.photographer.email,
           }
         : null,
     },

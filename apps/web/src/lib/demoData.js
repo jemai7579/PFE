@@ -99,24 +99,21 @@ export const demoWorkspace = {
   plans: [
     {
       name: "Standard User",
-      price: "19 DT",
       description: "For everyday event rooms, invitations, uploads, sharing, comments, and downloads.",
       features: ["Event rooms", "Friend and guest invites", "Photo sharing", "Marketplace access"],
-      cta: "Start with Standard",
+      cta: "Choose Standard",
     },
     {
       name: "Premium User",
-      price: "49 DT",
       description: "Private rooms, unlimited creation, AI assistant actions, and advanced controls.",
       features: ["Private rooms", "Unlimited rooms", "AI assistant access", "Advanced invitations"],
-      cta: "Go Premium",
+      cta: "Choose Premium",
     },
     {
-      name: "Photographer Pro",
-      price: "99 DT",
+      name: "Photographer",
       description: "Marketplace visibility, portfolio showcase, booking requests, and client event management.",
       features: ["Photographer profile", "Portfolio showcase", "Booking requests", "Client room tools"],
-      cta: "Join as Photographer",
+      cta: "Choose Photographer",
     },
   ],
   photographerTools: [

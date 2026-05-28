@@ -133,7 +133,7 @@ export function PhotographerRequestsPage() {
                     </span>
                     <span className="inline-flex items-center gap-2">
                       <MessageSquareText className="h-4 w-4" />
-                      {request.client?.email || "No email shared"}
+                      Contact is coordinated through the booking request
                     </span>
                   </div>
                   <div className="mt-5 rounded-[24px] border border-slate-200 bg-slate-50/90 px-4 py-4">

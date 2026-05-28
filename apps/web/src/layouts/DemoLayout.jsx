@@ -1,4 +1,4 @@
-import { Eye, LayoutDashboard, LockKeyhole, PanelsTopLeft, Sparkles, UserPlus, Camera, CreditCard } from "lucide-react";
+import { BadgeCheck, Eye, LayoutDashboard, LockKeyhole, PanelsTopLeft, Sparkles, UserPlus, Camera } from "lucide-react";
 import { NavLink, Outlet } from "react-router-dom";
 import { PixroomLogo } from "../components/PixroomLogo";
 import { DemoProvider } from "../contexts/DemoContext";
@@ -7,13 +7,13 @@ const demoNavigation = [
   { label: "Dashboard", to: "/demo/dashboard", icon: LayoutDashboard },
   { label: "Rooms", to: "/demo/rooms", icon: PanelsTopLeft },
   { label: "Activity", to: "/demo/activity", icon: UserPlus },
-  { label: "Subscription", to: "/demo/subscription", icon: CreditCard },
+  { label: "Account Types", to: "/demo/account-types", icon: BadgeCheck },
   { label: "Photographer", to: "/demo/photographer", icon: Camera },
 ];
 
 function DemoSidebar() {
   return (
-    <aside className="hidden h-screen w-72 shrink-0 border-r border-white/80 bg-[linear-gradient(180deg,rgba(250,252,255,0.98)_0%,rgba(244,248,252,0.96)_100%)] px-5 py-5 shadow-[0_20px_60px_rgba(15,23,42,0.08)] lg:flex lg:flex-col">
+    <aside className="sticky top-0 hidden h-svh w-72 shrink-0 border-r border-white/80 bg-[linear-gradient(180deg,rgba(250,252,255,0.98)_0%,rgba(244,248,252,0.96)_100%)] px-5 py-5 shadow-[0_20px_60px_rgba(15,23,42,0.08)] xl:flex xl:flex-col">
       <div className="shrink-0">
         <PixroomLogo
           className="max-w-[150px]"
@@ -67,7 +67,7 @@ function DemoSidebar() {
           <p className="text-sm font-semibold text-slate-900">Read-only product tour</p>
           <p className="mt-2 text-sm leading-6 text-slate-500">
             Explore the real structure of PixRoom+ and then create an account to start using rooms,
-            uploads, invitations, and premium access for real.
+            uploads, invitations, and the account type that fits your work.
           </p>
         </div>
       </div>
@@ -85,13 +85,13 @@ function DemoSidebar() {
 export function DemoLayout() {
   return (
     <DemoProvider>
-      <div className="app-theme-bg h-screen overflow-hidden text-slate-900">
-        <div className="flex h-screen">
+      <div className="app-theme-bg min-h-svh overflow-x-hidden text-slate-900">
+        <div className="flex min-h-svh">
           <DemoSidebar />
 
-          <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-            <header className="shrink-0 border-b border-white/70 bg-[#f8fbff]/92 backdrop-blur-xl">
-              <div className="flex flex-col gap-4 px-4 py-4 sm:px-6 lg:px-10">
+          <div className="flex min-w-0 flex-1 flex-col">
+            <header className="sticky top-0 z-20 shrink-0 border-b border-white/70 bg-[#f8fbff]/92 backdrop-blur-xl">
+              <div className="flex flex-col gap-4 px-4 py-4 sm:px-6 xl:px-10">
                 <div className="flex items-center justify-between gap-4">
                   <div>
                     <div className="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.24em] text-amber-700">
@@ -102,7 +102,7 @@ export function DemoLayout() {
                       Explore PixRoom+ before signing up
                     </h1>
                     <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-500 sm:text-base">
-                      Browse the dashboard, rooms, invitations, uploads, subscription, and photographer
+                      Browse the dashboard, rooms, invitations, uploads, account types, and photographer
                       tools in a realistic preview. All write actions stay locked in demo mode.
                     </p>
                   </div>
@@ -125,12 +125,21 @@ export function DemoLayout() {
                     </div>
                     <p>
                       This is a realistic read-only preview. Create an account to start creating rooms,
-                      uploading photos, inviting people, and changing plan settings.
+                      uploading photos, inviting people, and managing account type settings.
                     </p>
                   </div>
                 </div>
 
-                <div className="overflow-x-auto lg:hidden">
+                <div className="grid grid-cols-2 gap-3 sm:hidden">
+                  <NavLink className="app-btn-secondary inline-flex h-11 items-center justify-center px-3 text-sm" to="/login">
+                    Log in
+                  </NavLink>
+                  <NavLink className="app-btn-primary inline-flex h-11 items-center justify-center px-3 text-sm" to="/register">
+                    Create account
+                  </NavLink>
+                </div>
+
+                <div className="app-scroll-strip overflow-x-auto xl:hidden">
                   <div className="inline-flex min-w-full gap-2 rounded-[24px] border border-white/80 bg-white/82 p-2 shadow-[0_12px_30px_rgba(15,23,42,0.04)]">
                     {demoNavigation.map((item) => {
                       const Icon = item.icon;
@@ -157,7 +166,7 @@ export function DemoLayout() {
               </div>
             </header>
 
-            <main className="flex-1 overflow-y-auto px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
+            <main className="flex-1 px-4 pb-10 pt-6 sm:px-6 xl:px-10 xl:py-8">
               <div className="mx-auto max-w-7xl">
                 <Outlet />
               </div>

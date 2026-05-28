@@ -24,7 +24,8 @@ export function UserCard({ onLogout, user }) {
 
       <div className="mt-4 flex items-center justify-between rounded-2xl bg-slate-50/90 px-3 py-3 text-sm">
         <div>
-          <p className="font-medium text-slate-900">{user.plan}</p>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-orange-700">Account Type</p>
+          <p className="font-medium text-slate-900">{user.accountType || user.plan}</p>
           <p className="text-slate-500">{user.roleLabel}</p>
         </div>
         <button

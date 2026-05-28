@@ -1,6 +1,6 @@
 import { DemoActionButton } from "../../components/demo/DemoActionButton";
 import { DemoLockedNotice } from "../../components/demo/DemoLockedNotice";
-import { useDemo } from "../../contexts/DemoContext";
+import { useDemo } from "../../hooks/useDemo";
 
 export function DemoPhotographerPage() {
   const { workspace } = useDemo();
@@ -25,7 +25,7 @@ export function DemoPhotographerPage() {
           <DemoActionButton
             label="Create photographer account"
             caption="Sign up to unlock client-ready room creation and gallery delivery."
-            to="/register?plan=photographer"
+            to="/register?type=photographer"
           />
         </div>
       </section>
@@ -86,7 +86,7 @@ export function DemoPhotographerPage() {
               className="mt-5"
               label="Unlock photographer tools"
               caption="Join PixRoom+ to manage client galleries and premium room controls."
-              to="/register?plan=photographer"
+              to="/register?type=photographer"
             />
           </section>
         </aside>

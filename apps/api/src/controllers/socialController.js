@@ -10,7 +10,6 @@ function serializeUser(user) {
   return {
     id: user._id,
     name: user.name,
-    email: user.email,
     role: user.role,
     profilePhoto: user.photographerProfile?.profilePhoto || "",
     location,
@@ -56,7 +55,7 @@ export const searchUsers = asyncHandler(async (req, res) => {
     _id: { $ne: req.user._id },
     $or: [{ name: regex }, { email: regex }],
   })
-    .select("name email role photographerProfile")
+    .select("name role photographerProfile")
     .limit(12);
 
   const userIds = users.map((user) => user._id);
@@ -100,7 +99,7 @@ export const sendFriendRequest = asyncHandler(async (req, res) => {
     throw new AppError("You cannot send a friend request to yourself.");
   }
 
-  const receiver = await User.findById(receiverId).select("name email role photographerProfile");
+  const receiver = await User.findById(receiverId).select("name role photographerProfile");
 
   if (!receiver) {
     throw new AppError("User not found.", 404);
@@ -116,8 +115,8 @@ export const sendFriendRequest = asyncHandler(async (req, res) => {
     });
 
     await friendship.populate([
-      { path: "requester", select: "name email role photographerProfile" },
-      { path: "receiver", select: "name email role photographerProfile" },
+      { path: "requester", select: "name role photographerProfile" },
+      { path: "receiver", select: "name role photographerProfile" },
     ]);
 
     return res.status(201).json({
@@ -143,8 +142,8 @@ export const sendFriendRequest = asyncHandler(async (req, res) => {
   existingFriendship.status = "pending";
   await existingFriendship.save();
   await existingFriendship.populate([
-    { path: "requester", select: "name email role photographerProfile" },
-    { path: "receiver", select: "name email role photographerProfile" },
+    { path: "requester", select: "name role photographerProfile" },
+    { path: "receiver", select: "name role photographerProfile" },
   ]);
 
   res.json({
@@ -155,8 +154,8 @@ export const sendFriendRequest = asyncHandler(async (req, res) => {
 
 export const acceptFriendRequest = asyncHandler(async (req, res) => {
   const friendship = await Friendship.findById(req.params.requestId).populate([
-    { path: "requester", select: "name email role photographerProfile" },
-    { path: "receiver", select: "name email role photographerProfile" },
+    { path: "requester", select: "name role photographerProfile" },
+    { path: "receiver", select: "name role photographerProfile" },
   ]);
 
   if (!friendship) {
@@ -182,8 +181,8 @@ export const acceptFriendRequest = asyncHandler(async (req, res) => {
 
 export const rejectFriendRequest = asyncHandler(async (req, res) => {
   const friendship = await Friendship.findById(req.params.requestId).populate([
-    { path: "requester", select: "name email role photographerProfile" },
-    { path: "receiver", select: "name email role photographerProfile" },
+    { path: "requester", select: "name role photographerProfile" },
+    { path: "receiver", select: "name role photographerProfile" },
   ]);
 
   if (!friendship) {
@@ -209,8 +208,8 @@ export const rejectFriendRequest = asyncHandler(async (req, res) => {
 
 export const cancelFriendRequest = asyncHandler(async (req, res) => {
   const friendship = await Friendship.findById(req.params.requestId).populate([
-    { path: "requester", select: "name email role photographerProfile" },
-    { path: "receiver", select: "name email role photographerProfile" },
+    { path: "requester", select: "name role photographerProfile" },
+    { path: "receiver", select: "name role photographerProfile" },
   ]);
 
   if (!friendship) {
@@ -238,8 +237,8 @@ export const getFriendshipsOverview = asyncHandler(async (req, res) => {
   const friendships = await Friendship.find({
     $or: [{ requester: req.user._id }, { receiver: req.user._id }],
   })
-    .populate("requester", "name email role photographerProfile")
-    .populate("receiver", "name email role photographerProfile")
+    .populate("requester", "name role photographerProfile")
+    .populate("receiver", "name role photographerProfile")
     .sort({ updatedAt: -1 });
 
   const serialized = friendships.map((friendship) =>

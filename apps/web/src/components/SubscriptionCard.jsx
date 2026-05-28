@@ -7,7 +7,6 @@ export function SubscriptionCard({
   highlighted = false,
   onAction,
   plan,
-  price,
   status,
 }) {
   return (
@@ -35,11 +34,6 @@ export function SubscriptionCard({
         >
           <Sparkles className="h-5 w-5" />
         </div>
-      </div>
-
-      <div className="mt-6 flex items-end gap-2">
-        <span className="text-4xl font-semibold tracking-tight">{price}</span>
-        <span className={highlighted ? "pb-1 text-slate-500" : "pb-1 text-slate-500"}>/month</span>
       </div>
 
       <div className="mt-6 space-y-3">

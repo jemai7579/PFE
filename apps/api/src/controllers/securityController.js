@@ -57,7 +57,7 @@ function generateTotp(secret, stepOffset = 0) {
   return String(binary % 1000000).padStart(6, "0");
 }
 
-function verifyTotp(secret, code) {
+export function verifyTotp(secret, code) {
   const normalizedCode = String(code || "").trim();
 
   return [-1, 0, 1].some((offset) => generateTotp(secret, offset) === normalizedCode);
@@ -88,8 +88,8 @@ export const changePassword = asyncHandler(async (req, res) => {
     throw new AppError("Current password, new password, and confirmation are required.");
   }
 
-  if (newPassword.length < 6) {
-    throw new AppError("New password must be at least 6 characters.");
+  if (!/^(?=.*[A-Za-z])(?=.*\d).{8,128}$/.test(newPassword)) {
+    throw new AppError("New password must be 8-128 characters and include a letter and a number.");
   }
 
   if (newPassword !== confirmPassword) {

@@ -41,7 +41,17 @@ async function request(path, options = {}) {
   const data = await response.json().catch(() => ({}));
 
   if (!response.ok) {
-    throw new Error(data.message || "Something went wrong.");
+    const rawMessage = data.message || "Something went wrong.";
+    const friendlyMessage =
+      response.status === 401 && ["Unauthorized", "Authentication required.", "Invalid or expired session."].includes(rawMessage)
+        ? "Please sign in again to continue."
+        : response.status === 403 && rawMessage === "Forbidden"
+          ? "You do not have permission to do this action."
+          : response.status === 429 && /rate limit exceeded|too many requests from this ip/i.test(rawMessage)
+            ? "Please wait a moment before trying again."
+            : rawMessage;
+
+    throw new Error(friendlyMessage);
   }
 
   return data;
@@ -86,6 +96,18 @@ export async function downloadFromApi(path, { fallbackName, token } = {}) {
   link.click();
   link.remove();
   window.URL.revokeObjectURL(blobUrl);
+}
+
+export async function fetchProtectedPhoto(photoId, token) {
+  const response = await fetch(`${API_BASE_URL}/rooms/photos/${photoId}/content`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+
+  if (!response.ok) {
+    throw new Error("Photo preview is unavailable.");
+  }
+
+  return response.blob();
 }
 
 function buildQuery(params = {}) {
@@ -240,12 +262,34 @@ export const api = {
       return request(`/social/friend-requests/${requestId}/cancel`, { method: "POST", token });
     },
   },
-  billing: {
+  accountType: {
     summary(token) {
-      return request("/billing/summary", { token });
+      return request("/account-type/summary", { token });
     },
-    selectPlan(token, plan) {
-      return request("/billing/select-plan", { method: "POST", token, body: { plan } });
+    myRequest(token) {
+      return request("/account-type/my-request", { token });
+    },
+    request(token, requestedType, reason = "") {
+      return request("/account-type/request", { method: "POST", token, body: { requestedType, reason } });
+    },
+  },
+  admin: {
+    listAccountTypeRequests(token, status = "pending") {
+      return request(`/admin/account-type-requests${buildQuery({ status })}`, { token });
+    },
+    approveAccountTypeRequest(token, requestId, adminNote = "") {
+      return request(`/admin/account-type-requests/${requestId}/approve`, {
+        method: "PATCH",
+        token,
+        body: { adminNote },
+      });
+    },
+    rejectAccountTypeRequest(token, requestId, adminNote = "") {
+      return request(`/admin/account-type-requests/${requestId}/reject`, {
+        method: "PATCH",
+        token,
+        body: { adminNote },
+      });
     },
   },
   marketplace: {

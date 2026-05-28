@@ -26,3 +26,11 @@ export const requireAuth = asyncHandler(async (req, _res, next) => {
     throw new AppError("Invalid or expired session.", 401);
   }
 });
+
+export const requireAdmin = asyncHandler(async (req, _res, next) => {
+  if (req.user?.role !== "admin") {
+    throw new AppError("Administrator access is required.", 403);
+  }
+
+  next();
+});

@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { DemoActionButton } from "../../components/demo/DemoActionButton";
 import { DemoLockedNotice } from "../../components/demo/DemoLockedNotice";
 import { StatCard } from "../../components/StatCard";
-import { useDemo } from "../../contexts/DemoContext";
+import { useDemo } from "../../hooks/useDemo";
 
 export function DemoDashboardPage() {
   const { workspace } = useDemo();
@@ -26,7 +26,7 @@ export function DemoDashboardPage() {
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-3">
+          <div className="grid w-full gap-3 sm:flex sm:w-auto sm:flex-wrap">
             <DemoActionButton
               caption="Sign up to start creating rooms and managing your own galleries."
               label="Create room"
@@ -93,8 +93,8 @@ export function DemoDashboardPage() {
                     </div>
                   </div>
                   <p className="mt-2 text-sm leading-6 text-slate-500">{room.description}</p>
-                  <div className="mt-4 grid grid-cols-3 gap-3 text-sm">
-                    <div className="rounded-2xl bg-white px-3 py-3">
+                  <div className="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
+                    <div className="col-span-2 rounded-2xl bg-white px-3 py-3 sm:col-span-1">
                       <p className="text-slate-400">People</p>
                       <p className="mt-1 font-semibold text-slate-900">{room.participants}</p>
                     </div>
@@ -107,7 +107,7 @@ export function DemoDashboardPage() {
                       <p className="mt-1 font-semibold text-slate-900">{room.code}</p>
                     </div>
                   </div>
-                  <div className="mt-5 flex items-center justify-between">
+                  <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <span className="text-sm text-slate-500">{room.privacyLabel}</span>
                     <Link className="text-sm font-semibold text-emerald-700 transition hover:text-emerald-800" to={`/demo/rooms/${room.id}`}>
                       Open preview

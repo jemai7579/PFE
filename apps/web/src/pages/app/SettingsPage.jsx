@@ -9,7 +9,7 @@ import {
   Sparkles,
   Users,
 } from "lucide-react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { SettingsTabs } from "../../components/SettingsTabs";
 import { SubscriptionCard } from "../../components/SubscriptionCard";
 import { useAuth } from "../../hooks/useAuth";
@@ -61,7 +61,7 @@ function SelectField({ label, children, ...props }) {
 function SectionCard({ children, className = "" }) {
   return (
     <section
-      className={`rounded-[32px] border border-white/80 bg-white/88 p-6 shadow-[0_22px_55px_rgba(15,23,42,0.06)] ${className}`}
+      className={`rounded-[28px] border border-white/80 bg-white/88 p-5 shadow-[0_22px_55px_rgba(15,23,42,0.06)] sm:rounded-[32px] sm:p-6 ${className}`}
     >
       {children}
     </section>
@@ -70,11 +70,11 @@ function SectionCard({ children, className = "" }) {
 
 function SecurityModal({ children, onClose, title }) {
   return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/35 px-4 backdrop-blur-sm">
-      <section className="w-full max-w-lg rounded-[28px] border border-white/80 bg-white p-6 shadow-[0_28px_80px_rgba(15,23,42,0.22)]">
-        <div className="flex items-start justify-between gap-4">
+    <div className="fixed inset-0 z-[70] flex items-end justify-center bg-slate-950/35 backdrop-blur-sm sm:items-center sm:px-4 sm:py-6">
+      <section className="max-h-[94dvh] w-full max-w-lg overflow-y-auto rounded-t-[28px] border border-white/80 bg-white p-5 shadow-[0_28px_80px_rgba(15,23,42,0.22)] sm:rounded-[28px] sm:p-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <h3 className="text-xl font-semibold tracking-tight text-slate-950">{title}</h3>
-          <button className="app-btn-secondary h-10 px-4 text-sm" onClick={onClose} type="button">
+          <button className="app-btn-secondary h-11 w-full px-4 text-sm sm:w-auto" onClick={onClose} type="button">
             Close
           </button>
         </div>
@@ -87,8 +87,9 @@ function SecurityModal({ children, onClose, title }) {
 export function SettingsPage() {
   const { token, user, updateUser } = useAuth();
   const location = useLocation();
+  const navigate = useNavigate();
   const appUser = useMemo(() => buildAppUser(user), [user]);
-  const isPhotographer = appUser.role === "photographer";
+  const isPhotographer = appUser.isPhotographer;
   const settingsTabs = isPhotographer ? photographerSettingsTabs : userSettingsTabs;
   const [activeTab, setActiveTab] = useState(settingsTabs[0].id);
   const [message, setMessage] = useState("");
@@ -311,13 +312,6 @@ export function SettingsPage() {
               value={profileForm.name}
             />
             <Field label="Email" readOnly type="email" value={appUser.email} />
-            <Field
-              label="Phone"
-              onChange={(event) =>
-                setProfileForm((current) => ({ ...current, phone: event.target.value }))
-              }
-              value={profileForm.phone}
-            />
             <Field label="Account role" readOnly value={appUser.roleLabel} />
           </div>
 
@@ -327,7 +321,7 @@ export function SettingsPage() {
               disabled={isSaving}
               onClick={() =>
                 saveProfile(
-                  { name: profileForm.name, phone: profileForm.phone },
+                  { name: profileForm.name },
                   "Profile updated successfully.",
                 )
               }
@@ -344,7 +338,7 @@ export function SettingsPage() {
             {[
               "Create or join rooms quickly without extra workspace clutter.",
               "Keep invitation handling and saved photographers close to your daily flow.",
-              "Use settings mainly for privacy, security, and subscription control.",
+              "Use settings mainly for privacy, security, and account type information.",
             ].map((item) => (
               <div key={item} className="rounded-2xl border border-slate-200 bg-white px-4 py-4 text-sm leading-6 text-slate-600">
                 {item}
@@ -385,7 +379,7 @@ export function SettingsPage() {
               onChange={(event) =>
                 setProfileForm((current) => ({ ...current, profilePhoto: event.target.value }))
               }
-              placeholder="/uploads/profile.jpg or https://..."
+              placeholder="https://example.com/your-profile-photo.jpg"
               value={profileForm.profilePhoto}
             />
             <TextAreaField
@@ -830,8 +824,8 @@ export function SettingsPage() {
                   <p className="font-medium text-slate-900">Two-factor authentication</p>
                   <p className="mt-1 text-sm text-slate-500">
                     {securityState.has2FA
-                      ? "Enabled for your dashboard sign-in."
-                      : "Add an extra approval step for workspace changes."}
+                      ? "Enabled. You enter a code only after your password is accepted at sign-in."
+                      : "Optional. Enable it to add one code step after a correct password at sign-in."}
                   </p>
                 </div>
                 <button
@@ -1047,7 +1041,7 @@ export function SettingsPage() {
     );
   }
 
-  function renderSubscriptionTab() {
+  function renderAccountTypeTab() {
     return (
       <div className="grid gap-6 xl:grid-cols-[1.05fr_0.95fr]">
         <div className="space-y-6">
@@ -1057,21 +1051,21 @@ export function SettingsPage() {
                 <Sparkles className="h-5 w-5" />
               </div>
               <div>
-                <h2 className="text-xl font-semibold text-slate-950">Current subscription</h2>
+                <h2 className="text-xl font-semibold text-slate-950">Current account type</h2>
                 <p className="text-sm text-slate-500">
                   {isPhotographer
-                    ? "Review the professional tools tied to your photographer plan."
-                    : "Review the plan that powers your rooms, invites, and premium features."}
+                    ? "Review the professional tools included with your Photographer account."
+                    : "Review which PixRoom+ features are included with your account type."}
                 </p>
               </div>
             </div>
 
             <div className="mt-6 grid gap-4 md:grid-cols-2">
               {[
-                ["Plan", appUser.plan],
-                ["Status", appUser.billingStatus],
-                ["Private rooms", appUser.plan === "Standard User" ? "Upgrade required" : "Included"],
-                ["AI assistant", appUser.canUseAssistant ? "Included" : "Upgrade required"],
+                ["Account Type", appUser.accountType],
+                ["Status", appUser.accountTypeStatus],
+                ["Private rooms", appUser.accountType === "Standard User" ? "Not included" : "Included"],
+                ["AI assistant", appUser.canUseAssistant ? "Included" : "Not included"],
               ].map(([label, value]) => (
                 <div key={label} className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4">
                   <p className="text-xs uppercase tracking-[0.18em] text-slate-400">{label}</p>
@@ -1083,11 +1077,11 @@ export function SettingsPage() {
         </div>
 
         <SubscriptionCard
-          ctaLabel="Explore upgrades"
+          ctaLabel="Review access options"
           description={
             isPhotographer
-              ? "Built for photographers who need a polished marketplace presence, stronger room delivery tools, and a professional workspace."
-              : "Built for members who want private rooms, smoother invites, and premium sharing controls."
+              ? "A professional account type with marketplace presence, room delivery tools, and booking requests."
+              : "Request Premium User access for private rooms and PixRoom+ Assistant support."
           }
           features={
             isPhotographer
@@ -1095,20 +1089,19 @@ export function SettingsPage() {
                   "Photographer discovery presence",
                   "Professional room delivery workflow",
                   "Portfolio and pricing visibility",
-                  "Premium collaboration tools",
+                  "PixRoom+ Assistant access",
                 ]
               : [
                   "Private and invite-only rooms",
                   "AI assistant across the dashboard",
-                  "Higher storage for large photo collections",
-                  "Premium room collaboration controls",
+                  "Private rooms for invited event sharing",
+                  "AI-assisted room workflows",
                 ]
           }
           highlighted
-          onAction={() => setActiveTab("subscription")}
-          plan={isPhotographer ? "Photographer Pro" : "Premium access"}
-          price={isPhotographer ? "99 DT" : "49 DT"}
-          status={isPhotographer ? "Professional tools unlocked" : "Recommended for active room sharing"}
+          onAction={() => navigate("/app/account-type")}
+          plan={isPhotographer ? "Photographer" : "Premium User"}
+          status={isPhotographer ? "Professional account type" : "Available account type"}
         />
       </div>
     );
@@ -1122,7 +1115,7 @@ export function SettingsPage() {
     booking: renderBookingTab(),
     communication: renderCommunicationTab(),
     security: renderSecurityTab(),
-    subscription: renderSubscriptionTab(),
+    accountType: renderAccountTypeTab(),
   };
 
   const userContent = {
@@ -1130,27 +1123,23 @@ export function SettingsPage() {
     security: renderSecurityTab(),
     invitations: renderUserInvitationsTab(),
     privacy: renderPrivacyTab(),
-    subscription: renderSubscriptionTab(),
+    accountType: renderAccountTypeTab(),
   };
 
   const tabContent = isPhotographer ? photographerContent : userContent;
 
   return (
-    <div className="space-y-6 lg:space-y-8">
-      <section className="rounded-[36px] border border-white/80 bg-white/84 p-6 shadow-[0_22px_55px_rgba(15,23,42,0.06)] sm:p-8">
+    <div className="mx-auto max-w-6xl space-y-5 lg:space-y-7">
+      <section className="rounded-[30px] border border-white/80 bg-white/90 p-5 shadow-[0_22px_55px_rgba(15,23,42,0.06)] sm:p-7">
         <div className="max-w-3xl">
           <span className="inline-flex rounded-full border border-slate-200 bg-slate-100 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.24em] text-slate-600">
             Settings
           </span>
-          <h2 className="mt-4 text-3xl font-semibold tracking-tight text-slate-950 sm:text-[2.7rem]">
-            {isPhotographer
-              ? "Control your photographer workspace"
-              : "Control your member experience"}
-          </h2>
+          <h2 className="mt-4 text-3xl font-semibold tracking-tight text-slate-950 sm:text-[2.35rem]">Settings</h2>
           <p className="mt-3 text-sm leading-7 text-slate-500 sm:text-base">
             {isPhotographer
-              ? "Manage your public profile, portfolio visibility, services, availability, communication style, security, and professional subscription settings."
-              : "Manage your account profile, invitation flow, privacy preferences, security, and subscription settings."}
+              ? "Manage your profile, portfolio visibility, services, availability, booking preferences, security, and account type."
+              : "Manage your profile, security, and account type. Photographer settings appear after your photographer account is approved."}
           </p>
         </div>
       </section>
@@ -1177,6 +1166,12 @@ export function SettingsPage() {
       ) : null}
 
       <SettingsTabs activeTab={activeTab} onChange={setActiveTab} tabs={settingsTabs} />
+
+      {!isPhotographer ? (
+        <p className="rounded-2xl border border-slate-200 bg-white/75 px-4 py-3 text-sm text-slate-600">
+          Photographer settings become available after your photographer account is approved.
+        </p>
+      ) : null}
 
       {tabContent[activeTab]}
 

@@ -103,7 +103,7 @@ export function PhotographerPortfolioPage() {
               <input
                 className="app-field w-full"
                 onChange={(event) => setPortfolioInput(event.target.value)}
-                placeholder="/uploads/portfolio-hero.jpg or https://..."
+                placeholder="https://example.com/your-portfolio-photo.jpg"
                 value={portfolioInput}
               />
             </label>

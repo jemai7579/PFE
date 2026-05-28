@@ -88,4 +88,8 @@ const roomSchema = new mongoose.Schema(
   },
 );
 
+roomSchema.index({ owner: 1, updatedAt: -1 });
+roomSchema.index({ members: 1, updatedAt: -1 });
+roomSchema.index({ admins: 1, updatedAt: -1 });
+
 export const Room = mongoose.model("Room", roomSchema);

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { RoomCard } from "../../components/RoomCard";
 import { useAuth } from "../../hooks/useAuth";
 import { api } from "../../lib/api";
@@ -7,7 +7,10 @@ import { api } from "../../lib/api";
 export function RoomsPage() {
   const { token } = useAuth();
   const location = useLocation();
+  const navigate = useNavigate();
   const [rooms, setRooms] = useState([]);
+  const [joinCode, setJoinCode] = useState("");
+  const [isJoining, setIsJoining] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -26,6 +29,27 @@ export function RoomsPage() {
   useEffect(() => {
     loadRooms();
   }, [loadRooms]);
+
+  async function handleJoin(event) {
+    event.preventDefault();
+    const code = joinCode.trim();
+
+    if (!code) {
+      setError("Enter a room code to join.");
+      return;
+    }
+
+    try {
+      setIsJoining(true);
+      setError("");
+      const data = await api.rooms.join(token, code);
+      navigate(`/app/rooms/${data.roomId}`);
+    } catch (joinError) {
+      setError(joinError.message);
+    } finally {
+      setIsJoining(false);
+    }
+  }
 
   useEffect(() => {
     function handleAssistantRefresh(event) {
@@ -55,10 +79,29 @@ export function RoomsPage() {
             ? "Open a room to deliver final photos, invite the client, or follow the gallery."
             : "Every room keeps your people, behind-the-scenes photos, and final gallery in one place."}
         </p>
-        <Link className="app-btn-primary mt-6 inline-flex h-12 items-center justify-center px-5 text-sm" to="/app/rooms/new">
+        <Link className="app-btn-primary mt-6 inline-flex h-12 w-full items-center justify-center px-5 text-sm sm:w-auto" to="/app/rooms/new">
           Create room
         </Link>
       </section>
+
+      <form
+        className="flex flex-col gap-3 rounded-[28px] border border-white/80 bg-white/90 p-5 shadow-[0_14px_35px_rgba(15,23,42,0.05)] sm:flex-row sm:items-end"
+        onSubmit={handleJoin}
+      >
+        <label className="min-w-0 flex-1">
+          <span className="mb-2 block text-sm font-medium text-slate-700">Join a room by code</span>
+          <input
+            className="app-field uppercase"
+            maxLength="12"
+            onChange={(event) => setJoinCode(event.target.value)}
+            placeholder="Enter invite code"
+            value={joinCode}
+          />
+        </label>
+        <button className="app-btn-secondary h-12 w-full px-5 text-sm sm:w-auto" disabled={isJoining} type="submit">
+          {isJoining ? "Joining..." : "Join room"}
+        </button>
+      </form>
 
       {error ? (
         <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">

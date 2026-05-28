@@ -5,7 +5,6 @@ import { PublicLayout } from "../layouts/PublicLayout";
 import { HomePage } from "../pages/public/HomePage";
 import { LoginPage } from "../pages/public/LoginPage";
 import { RegisterPage } from "../pages/public/RegisterPage";
-import { PricingPage } from "../pages/public/PricingPage";
 import { DashboardPage } from "../pages/app/DashboardPage";
 import { CreateRoomPage } from "../pages/app/CreateRoomPage";
 import { FriendsPage } from "../pages/app/FriendsPage";
@@ -13,6 +12,9 @@ import { RoomDetailsPage } from "../pages/app/RoomDetailsPage";
 import { MarketplacePage } from "../pages/app/MarketplacePage";
 import { RoomsPage } from "../pages/app/RoomsPage";
 import { SettingsPage } from "../pages/app/SettingsPage";
+import { AccountTypePage } from "../pages/app/BillingPage";
+import { AssistantPage } from "../pages/app/AssistantPage";
+import { AdminAccountTypeRequestsPage } from "../pages/app/AdminAccountTypeRequestsPage";
 import { DemoDashboardPage } from "../pages/demo/DemoDashboardPage";
 import { DemoRoomsPage } from "../pages/demo/DemoRoomsPage";
 import { DemoRoomDetailsPage } from "../pages/demo/DemoRoomDetailsPage";
@@ -27,13 +29,20 @@ import { PhotographerRequestsPage } from "../pages/app/PhotographerRequestsPage"
 import { PhotographerPortfolioPage } from "../pages/app/PhotographerPortfolioPage";
 import { PhotographerAvailabilityPage } from "../pages/app/PhotographerAvailabilityPage";
 import { PhotographerServicesPage } from "../pages/app/PhotographerServicesPage";
+import { useAuth } from "../hooks/useAuth";
+
+function DashboardRoute() {
+  const { user } = useAuth();
+
+  return user?.accountType === "photographer" ? <PhotographerDashboardPage /> : <DashboardPage />;
+}
 
 export function AppRouter() {
   return (
     <Routes>
       <Route element={<PublicLayout />}>
         <Route index element={<HomePage />} />
-        <Route path="pricing" element={<PricingPage />} />
+        <Route path="pricing" element={<Navigate replace to="/register" />} />
       </Route>
 
       <Route path="demo" element={<DemoLayout />}>
@@ -42,7 +51,8 @@ export function AppRouter() {
         <Route path="rooms" element={<DemoRoomsPage />} />
         <Route path="rooms/:roomId" element={<DemoRoomDetailsPage />} />
         <Route path="activity" element={<DemoActivityPage />} />
-        <Route path="subscription" element={<DemoSubscriptionPage />} />
+        <Route path="account-types" element={<DemoSubscriptionPage />} />
+        <Route path="subscription" element={<Navigate replace to="/demo/account-types" />} />
         <Route path="photographer" element={<DemoPhotographerPage />} />
       </Route>
 
@@ -54,7 +64,7 @@ export function AppRouter() {
       <Route element={<ProtectedRoute />}>
         <Route path="app" element={<AppLayout />}>
           <Route index element={<Navigate to="/app/dashboard" replace />} />
-          <Route path="dashboard" element={<DashboardPage />} />
+          <Route path="dashboard" element={<DashboardRoute />} />
           <Route path="friends" element={<FriendsPage />} />
           <Route path="rooms" element={<RoomsPage />} />
           <Route path="client-rooms" element={<RoomsPage />} />
@@ -63,14 +73,18 @@ export function AppRouter() {
           <Route path="profile" element={<Navigate replace state={{ settingsTab: "profile" }} to="/app/settings" />} />
           <Route path="photographers" element={<MarketplacePage />} />
           <Route path="marketplace" element={<Navigate replace to="/app/photographers" />} />
-          <Route path="billing" element={<Navigate replace state={{ settingsTab: "subscription" }} to="/app/settings" />} />
-          <Route path="assistant" element={<Navigate replace state={{ assistantOpen: true }} to="/app/dashboard" />} />
+          <Route path="account-type" element={<AccountTypePage />} />
+          <Route path="billing" element={<Navigate replace to="/app/account-type" />} />
+          <Route path="assistant" element={<AssistantPage />} />
           <Route path="settings" element={<SettingsPage />} />
           <Route element={<RoleRoute allowedRoles={["photographer"]} />}>
             <Route path="portfolio" element={<PhotographerPortfolioPage />} />
             <Route path="requests" element={<PhotographerRequestsPage />} />
             <Route path="availability" element={<PhotographerAvailabilityPage />} />
             <Route path="services" element={<PhotographerServicesPage />} />
+          </Route>
+          <Route element={<RoleRoute allowedRoles={["admin"]} />}>
+            <Route path="admin/account-requests" element={<AdminAccountTypeRequestsPage />} />
           </Route>
         </Route>
       </Route>

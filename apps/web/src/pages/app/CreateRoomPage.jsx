@@ -162,7 +162,7 @@ export function CreateRoomPage() {
                 description={
                   canCreatePrivateRooms
                     ? "Only invited people can join. Best for personal events."
-                    : "Premium users can unlock private rooms and advanced privacy controls."
+                    : "Premium User and Photographer account types include private rooms."
                 }
                 disabled={!canCreatePrivateRooms}
                 icon={Lock}
@@ -180,11 +180,11 @@ export function CreateRoomPage() {
             {!canCreatePrivateRooms ? (
               <button
                 className="mt-4 inline-flex items-center gap-2 rounded-2xl border border-orange-200 bg-orange-50 px-4 py-3 text-sm font-semibold text-orange-700 transition hover:bg-orange-100"
-                onClick={() => navigate("/app/billing?plan=premium")}
+                onClick={() => navigate("/app/account-type?type=premium")}
                 type="button"
               >
                 <LockKeyhole className="h-4 w-4" />
-                Upgrade to Premium for private rooms
+                View account types for private rooms
               </button>
             ) : null}
           </div>

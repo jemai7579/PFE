@@ -1,7 +1,9 @@
 import { Router } from "express";
 import { assistantRoutes } from "./assistantRoutes.js";
+import { adminRoutes } from "./adminRoutes.js";
 import { authRoutes } from "./authRoutes.js";
 import { billingRoutes } from "./billingRoutes.js";
+import { accountTypeRoutes } from "./accountTypeRoutes.js";
 import { invitationRoutes } from "./invitationRoutes.js";
 import { marketplaceRoutes } from "./marketplaceRoutes.js";
 import { photographerRoutes } from "./photographerRoutes.js";
@@ -28,7 +30,9 @@ router.use("/security", securityRoutes);
 router.use("/photographer", photographerRoutes);
 router.use("/invitations", invitationRoutes);
 router.use("/billing", billingRoutes);
+router.use("/account-type", accountTypeRoutes);
 router.use("/marketplace", marketplaceRoutes);
 router.use("/assistant", assistantRoutes);
+router.use("/admin", adminRoutes);
 
 export { router };

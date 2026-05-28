@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { DemoActionButton } from "../../components/demo/DemoActionButton";
 import { DemoLockedNotice } from "../../components/demo/DemoLockedNotice";
-import { useDemo } from "../../contexts/DemoContext";
+import { useDemo } from "../../hooks/useDemo";
 
 export function DemoRoomsPage() {
   const { workspace } = useDemo();
@@ -79,9 +79,9 @@ export function DemoRoomsPage() {
                 {room.ownerType} • {room.privacyLabel}
               </div>
 
-              <div className="mt-5 flex items-center justify-between gap-3">
+              <div className="mt-5 grid gap-3 sm:flex sm:items-center sm:justify-between">
                 <Link
-                  className="inline-flex h-11 items-center justify-center rounded-2xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
+                  className="inline-flex h-11 w-full items-center justify-center rounded-2xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 sm:w-auto"
                   to={`/demo/rooms/${room.id}`}
                 >
                   Open preview
