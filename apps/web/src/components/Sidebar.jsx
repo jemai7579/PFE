@@ -1,47 +1,36 @@
-import {
-  Bot,
-  BadgeCheck,
-  Camera,
-  Home,
-  Images,
-  Settings,
-  UserRoundPlus,
-  Users,
-  ShieldCheck,
-  X,
-} from "lucide-react";
+import { Bot, BadgeCheck, Camera, Home, Images, LifeBuoy, Settings, UserRoundPlus, Users, X } from "lucide-react";
 import { NavLink, useLocation } from "react-router-dom";
 import { PixroomLogo } from "./PixroomLogo";
 import { UserCard } from "./UserCard";
 
 const memberNavigation = [
   { label: "Home", to: "/app/dashboard", icon: Home },
-  { label: "Create Room", to: "/app/rooms/new", icon: Camera },
-  { label: "My Rooms", to: "/app/rooms", icon: Images },
+  { label: "Create Room", to: "/app/create-room", icon: Camera },
+  { label: "My Rooms", to: "/app/my-rooms", icon: Images },
   { label: "Photographers", to: "/app/photographers", icon: UserRoundPlus },
   { label: "Friends", to: "/app/friends", icon: Users },
-  { label: "Invitations", to: "/app/dashboard#invitations", icon: Users },
+  { label: "Invitations", to: "/app/invitations", icon: Users },
   { label: "AI Assistant", to: "/app/assistant", icon: Bot, requiresAssistant: true },
+  { label: "Support", to: "/app/support", icon: LifeBuoy },
   { label: "Account Type", to: "/app/account-type", icon: BadgeCheck },
-  { label: "Profile", to: "/app/settings", icon: Settings },
+  { label: "Profile", to: "/app/profile", icon: Settings },
 ];
 
 const photographerNavigation = [
   { label: "Home", to: "/app/dashboard", icon: Home },
-  { label: "Create Room", to: "/app/rooms/new", icon: Camera },
+  { label: "Create Room", to: "/app/create-room", icon: Camera },
   { label: "Client Rooms", to: "/app/client-rooms", icon: Images },
   { label: "Requests", to: "/app/requests", icon: Users },
   { label: "Portfolio", to: "/app/portfolio", icon: Camera },
   { label: "Availability", to: "/app/availability", icon: Camera },
   { label: "Services", to: "/app/services", icon: Settings },
   { label: "Photographers", to: "/app/photographers", icon: UserRoundPlus },
-  { label: "Invitations", to: "/app/dashboard#invitations", icon: Users },
+  { label: "Invitations", to: "/app/invitations", icon: Users },
   { label: "AI Assistant", to: "/app/assistant", icon: Bot, requiresAssistant: true },
+  { label: "Support", to: "/app/support", icon: LifeBuoy },
   { label: "Account Type", to: "/app/account-type", icon: BadgeCheck },
-  { label: "Profile", to: "/app/settings", icon: Settings },
+  { label: "Profile", to: "/app/profile", icon: Settings },
 ];
-
-const adminNavigation = [{ label: "Account Requests", to: "/app/admin/account-requests", icon: ShieldCheck }];
 
 function isActivePath(pathname, to) {
   const targetPath = to.split("#")[0];
@@ -57,7 +46,6 @@ export function Sidebar({ isOpen, onClose, onLogout, user }) {
   const location = useLocation();
   const navigation = [
     ...(user.isPhotographer ? photographerNavigation : memberNavigation),
-    ...(user.platformRole === "admin" ? adminNavigation : []),
   ].filter((item) => !item.requiresAssistant || user.canUseAssistant);
   const helperCopy =
     user.isPhotographer
@@ -83,7 +71,7 @@ export function Sidebar({ isOpen, onClose, onLogout, user }) {
           <div className="min-w-0">
             <p className="truncate text-base font-semibold tracking-tight text-slate-950">PixRoom+</p>
             <p className="truncate text-xs text-slate-500">
-              {user.platformRole === "admin" ? "Administration" : user.isPhotographer ? "Photographer" : "Event rooms"}
+              {user.isPhotographer ? "Photographer" : "Event rooms"}
             </p>
           </div>
         </div>

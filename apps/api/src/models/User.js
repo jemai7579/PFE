@@ -133,6 +133,44 @@ const userSchema = new mongoose.Schema(
       default: "inactive",
     },
     trialEndsAt: Date,
+    isBlocked: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
+    blockedReason: {
+      type: String,
+      trim: true,
+      maxlength: 500,
+      default: "",
+    },
+    blockedAt: {
+      type: Date,
+      default: null,
+    },
+    blockedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
+    isDeleted: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
+    deletedAt: {
+      type: Date,
+      default: null,
+    },
+    deletedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
+    lastLoginAt: {
+      type: Date,
+      default: null,
+    },
     photographerProfile: {
       type: photographerProfileSchema,
       default: () => ({}),

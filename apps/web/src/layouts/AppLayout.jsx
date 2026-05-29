@@ -10,7 +10,6 @@ function getPageMeta(pathname, appUser) {
   const entries = [
     { match: "/app/dashboard", title: photographer ? "Photographer home" : "Home", description: photographer ? "Manage invitations, rooms, and booking requests." : "Create a room and collect event photos in one place." },
     { match: "/app/assistant", title: "Assistant", description: "Ask for help with your PixRoom+ workflows." },
-    { match: "/app/admin/account-requests", title: "Administration", description: "Review account type access requests." },
     { match: "/app/rooms/new", title: "Create your room", description: "Name the event, choose privacy, and start sharing." },
     { match: "/app/rooms/", title: "Room", description: "Invite people, upload photos, and download the gallery." },
     { match: "/app/rooms", title: photographer ? "Client rooms" : "My rooms", description: "Open a room to upload, invite guests, or download photos." },
@@ -19,6 +18,7 @@ function getPageMeta(pathname, appUser) {
     { match: "/app/photographers", title: "Photographers", description: "Find a photographer for your event." },
     { match: "/app/requests", title: "Requests", description: "Review event booking requests." },
     { match: "/app/settings", title: "Settings", description: "Manage your profile, security, and account type." },
+    { match: "/app/support", title: "Support", description: "Contact the PixRoom+ support team and follow ticket status." },
     { match: "/app/account-type", title: "Account Type", description: "Request reviewed access to PixRoom+ experiences." },
   ];
   return entries.find((entry) => pathname.startsWith(entry.match)) || {

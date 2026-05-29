@@ -1,6 +1,7 @@
 import bcrypt from "bcryptjs";
 import { User } from "../models/User.js";
 import { AccountTypeRequest } from "../models/AccountTypeRequest.js";
+import { PlatformSettings } from "../models/PlatformSettings.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { AppError } from "../utils/appError.js";
 import { signToken } from "../utils/auth.js";
@@ -47,6 +48,11 @@ function sanitizeUser(user) {
 }
 
 export const register = asyncHandler(async (req, res) => {
+  const settings = await PlatformSettings.findOne();
+  if (settings && !settings.registrationEnabled) {
+    throw new AppError("Registration is temporarily disabled. Please try again later.", 403);
+  }
+
   const {
     name,
     email,
@@ -149,8 +155,12 @@ export const login = asyncHandler(async (req, res) => {
 
   const user = await User.findOne({ email: email.toLowerCase().trim() }).select("+twoFactor.secret");
 
-  if (!user) {
+  if (!user || user.isDeleted) {
     throw new AppError("Invalid email or password.", 401);
+  }
+
+  if (user.isBlocked) {
+    throw new AppError("Your account has been blocked. Please contact support.", 403);
   }
 
   const passwordMatches = await bcrypt.compare(password, user.passwordHash);
@@ -181,6 +191,8 @@ export const login = asyncHandler(async (req, res) => {
   }
 
   const token = signToken(user._id.toString());
+  user.lastLoginAt = new Date();
+  await user.save();
 
   res.json({
     message: "Logged in successfully.",

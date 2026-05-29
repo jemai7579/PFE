@@ -20,6 +20,14 @@ export const requireAuth = asyncHandler(async (req, _res, next) => {
       throw new AppError("User not found.", 401);
     }
 
+    if (user.isDeleted) {
+      throw new AppError("This account is no longer active.", 403);
+    }
+
+    if (user.isBlocked) {
+      throw new AppError("Your account has been blocked. Please contact support.", 403);
+    }
+
     req.user = user;
     next();
   } catch {
@@ -28,6 +36,14 @@ export const requireAuth = asyncHandler(async (req, _res, next) => {
 });
 
 export const requireAdmin = asyncHandler(async (req, _res, next) => {
+  if (req.user?.isDeleted) {
+    throw new AppError("This account is no longer active.", 403);
+  }
+
+  if (req.user?.isBlocked) {
+    throw new AppError("Your account has been blocked. Please contact support.", 403);
+  }
+
   if (req.user?.role !== "admin") {
     throw new AppError("Administrator access is required.", 403);
   }

@@ -126,6 +126,14 @@ function buildQuery(params = {}) {
 }
 
 export const api = {
+  adminAuth: {
+    login(payload) {
+      return request("/admin/auth/login", { method: "POST", body: payload });
+    },
+    me(token) {
+      return request("/admin/auth/me", { token });
+    },
+  },
   auth: {
     register(payload) {
       return request("/auth/register", { method: "POST", body: payload });
@@ -274,6 +282,9 @@ export const api = {
     },
   },
   admin: {
+    overview(token) {
+      return request("/admin/stats", { token });
+    },
     listAccountTypeRequests(token, status = "pending") {
       return request(`/admin/account-type-requests${buildQuery({ status })}`, { token });
     },
@@ -290,6 +301,93 @@ export const api = {
         token,
         body: { adminNote },
       });
+    },
+    listUsers(token, filters = {}) {
+      return request(`/admin/users${buildQuery(filters)}`, { token });
+    },
+    getUser(token, userId) {
+      return request(`/admin/users/${userId}`, { token });
+    },
+    updateUser(token, userId, payload) {
+      return request(`/admin/users/${userId}`, { method: "PATCH", token, body: payload });
+    },
+    blockUser(token, userId, reason = "") {
+      return request(`/admin/users/${userId}/block`, { method: "PATCH", token, body: { reason } });
+    },
+    unblockUser(token, userId) {
+      return request(`/admin/users/${userId}/unblock`, { method: "PATCH", token });
+    },
+    updateSubscription(token, userId, payload) {
+      return request(`/admin/users/${userId}/plan`, { method: "PATCH", token, body: payload });
+    },
+    addDays(token, userId, days) {
+      return request(`/admin/users/${userId}/grant-days`, { method: "PATCH", token, body: { days } });
+    },
+    deleteUser(token, userId) {
+      return request(`/admin/users/${userId}`, { method: "DELETE", token });
+    },
+    listRooms(token, filters = {}) {
+      return request(`/admin/rooms${buildQuery(filters)}`, { token });
+    },
+    updateRoom(token, roomId, payload) {
+      return request(`/admin/rooms/${roomId}`, { method: "PATCH", token, body: payload });
+    },
+    deleteRoom(token, roomId) {
+      return request(`/admin/rooms/${roomId}`, { method: "DELETE", token });
+    },
+    listUploads(token, filters = {}) {
+      return request(`/admin/uploads${buildQuery(filters)}`, { token });
+    },
+    deleteUpload(token, photoId) {
+      return request(`/admin/uploads/${photoId}`, { method: "DELETE", token });
+    },
+    listPhotographers(token, filters = {}) {
+      return request(`/admin/photographers${buildQuery(filters)}`, { token });
+    },
+    updatePhotographer(token, photographerId, payload) {
+      return request(`/admin/photographers/${photographerId}`, { method: "PATCH", token, body: payload });
+    },
+    listBookingRequests(token, filters = {}) {
+      return request(`/admin/bookings${buildQuery(filters)}`, { token });
+    },
+    updateBookingStatus(token, requestId, status) {
+      return request(`/admin/bookings/${requestId}/status`, { method: "PATCH", token, body: { status } });
+    },
+    deleteBookingRequest(token, requestId) {
+      return request(`/admin/bookings/${requestId}`, { method: "DELETE", token });
+    },
+    listSubscriptionRequests(token, filters = {}) {
+      return request(`/admin/subscriptions${buildQuery(filters)}`, { token });
+    },
+    approveSubscriptionRequest(token, requestId, adminNote = "") {
+      return request(`/admin/subscriptions/${requestId}/approve`, { method: "PATCH", token, body: { adminNote } });
+    },
+    rejectSubscriptionRequest(token, requestId, adminNote = "") {
+      return request(`/admin/subscriptions/${requestId}/reject`, { method: "PATCH", token, body: { adminNote } });
+    },
+    listSupportRequests(token, filters = {}) {
+      return request(`/admin/support-tickets${buildQuery(filters)}`, { token });
+    },
+    updateSupportRequest(token, requestId, payload) {
+      return request(`/admin/support-tickets/${requestId}/status`, { method: "PATCH", token, body: payload });
+    },
+    aiSummary(token) {
+      return request("/admin/ai/settings", { token });
+    },
+    aiUsage(token, filters = {}) {
+      return request(`/admin/ai/logs${buildQuery(filters)}`, { token });
+    },
+    updateAiSettings(token, payload) {
+      return request("/admin/ai/settings", { method: "PATCH", token, body: payload });
+    },
+    getSettings(token) {
+      return request("/admin/settings", { token });
+    },
+    updateSettings(token, payload) {
+      return request("/admin/settings", { method: "PATCH", token, body: payload });
+    },
+    auditLogs(token, filters = {}) {
+      return request(`/admin/audit-logs${buildQuery(filters)}`, { token });
     },
   },
   marketplace: {
@@ -357,6 +455,14 @@ export const api = {
     chat(token, payload) {
       const body = typeof payload === "string" ? { message: payload } : payload;
       return request("/assistant/chat", { method: "POST", token, body });
+    },
+  },
+  support: {
+    create(token, payload) {
+      return request("/support", { method: "POST", token, body: payload });
+    },
+    mine(token) {
+      return request("/support/my-requests", { token });
     },
   },
 };

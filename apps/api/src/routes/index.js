@@ -10,6 +10,7 @@ import { photographerRoutes } from "./photographerRoutes.js";
 import { roomRoutes } from "./roomRoutes.js";
 import { securityRoutes } from "./securityRoutes.js";
 import { socialRoutes } from "./socialRoutes.js";
+import { supportRoutes } from "./supportRoutes.js";
 import { userRoutes } from "./userRoutes.js";
 
 const router = Router();
@@ -25,6 +26,7 @@ router.get("/health", (_req, res) => {
 router.use("/auth", authRoutes);
 router.use("/users", userRoutes);
 router.use("/social", socialRoutes);
+router.use("/support", supportRoutes);
 router.use("/rooms", roomRoutes);
 router.use("/security", securityRoutes);
 router.use("/photographer", photographerRoutes);
