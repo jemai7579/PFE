@@ -203,7 +203,7 @@ export function DashboardPage() {
           </div>
 
           <div className="grid w-full gap-3 sm:flex sm:w-auto sm:flex-wrap">
-            <Link className="app-btn-primary h-12 w-full px-5 text-sm sm:w-auto" to="/app/rooms/new">
+            <Link className="app-btn-primary h-12 w-full px-5 text-sm sm:w-auto" to="/app/create-room">
               <Camera className="h-4 w-4" />
               Create Room
             </Link>
@@ -226,7 +226,7 @@ export function DashboardPage() {
           description="Start an event gallery."
           icon={Camera}
           label="Create a Room"
-          to="/app/rooms/new"
+          to="/app/create-room"
         />
         <QuickAction
           description="Prepare guests for room invites."
@@ -262,7 +262,7 @@ export function DashboardPage() {
               <h3 className="text-xl font-semibold text-slate-950">Recent activity</h3>
               <p className="mt-1 text-sm text-slate-500">Track the work that matters.</p>
             </div>
-            <Link className="text-sm font-semibold text-orange-700 transition hover:text-orange-800" to="/app/rooms">
+            <Link className="text-sm font-semibold text-orange-700 transition hover:text-orange-800" to="/app/my-rooms">
               View my rooms
             </Link>
           </div>
@@ -356,11 +356,11 @@ export function DashboardPage() {
             </p>
           </div>
           <div className="flex flex-wrap gap-3">
-            <Link className="app-btn-ghost h-11 px-4 text-sm" to="/app/rooms">
+            <Link className="app-btn-ghost h-11 px-4 text-sm" to="/app/my-rooms">
               <Images className="h-4 w-4" />
               My Rooms
             </Link>
-            <Link className="app-btn-ghost h-11 px-4 text-sm" to="/app/rooms">
+            <Link className="app-btn-ghost h-11 px-4 text-sm" to="/app/my-rooms">
               <Download className="h-4 w-4" />
               Photos
             </Link>

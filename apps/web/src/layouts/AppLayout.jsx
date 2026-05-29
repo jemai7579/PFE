@@ -10,9 +10,9 @@ function getPageMeta(pathname, appUser) {
   const entries = [
     { match: "/app/dashboard", title: photographer ? "Photographer home" : "Home", description: photographer ? "Manage invitations, rooms, and booking requests." : "Create a room and collect event photos in one place." },
     { match: "/app/assistant", title: "Assistant", description: "Ask for help with your PixRoom+ workflows." },
-    { match: "/app/rooms/new", title: "Create your room", description: "Name the event, choose privacy, and start sharing." },
+    { match: "/app/create-room", title: "Create your room", description: "Name the event, choose privacy, and start sharing." },
     { match: "/app/rooms/", title: "Room", description: "Invite people, upload photos, and download the gallery." },
-    { match: "/app/rooms", title: photographer ? "Client rooms" : "My rooms", description: "Open a room to upload, invite guests, or download photos." },
+    { match: "/app/my-rooms", title: photographer ? "Client rooms" : "My rooms", description: "Open a room to upload, invite guests, or download photos." },
     { match: "/app/client-rooms", title: "Client rooms", description: "Open a room to upload and share event photos." },
     { match: "/app/friends", title: "Friends and invitations", description: "Find people and prepare guest invitations." },
     { match: "/app/photographers", title: "Photographers", description: "Find a photographer for your event." },

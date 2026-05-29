@@ -893,7 +893,7 @@ function guideUser({ data }) {
   return {
     message:
       helpByTopic[data.topic] ||
-      "I can help with PixRoom+ rooms, photos, invitations, friends, photographers, bookings, account settings, and account types.",
+      "I am not sure what you mean. Do you want help with rooms, photos, invitations, photographers, account settings, or premium access?",
     result: null,
   };
 }

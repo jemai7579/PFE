@@ -45,10 +45,14 @@ export function AdminAuthProvider({ children }) {
   async function login(credentials) {
     const data = await api.adminAuth.login(credentials);
 
+    if (data.requiresTwoFactor) {
+      return data;
+    }
+
     storeAdminToken(data.token);
     setToken(data.token);
     setAdmin(data.user);
-    return data.user;
+    return { user: data.user, requiresTwoFactor: false };
   }
 
   function logout() {

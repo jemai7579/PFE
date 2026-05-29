@@ -79,7 +79,7 @@ export function RoomsPage() {
             ? "Open a room to deliver final photos, invite the client, or follow the gallery."
             : "Every room keeps your people, behind-the-scenes photos, and final gallery in one place."}
         </p>
-        <Link className="app-btn-primary mt-6 inline-flex h-12 w-full items-center justify-center px-5 text-sm sm:w-auto" to="/app/rooms/new">
+        <Link className="app-btn-primary mt-6 inline-flex h-12 w-full items-center justify-center px-5 text-sm sm:w-auto" to="/app/create-room">
           Create room
         </Link>
       </section>
@@ -121,7 +121,7 @@ export function RoomsPage() {
           <p className="mt-2 text-sm leading-6 text-slate-500">
             Create your first room and invite your friends in less than one minute.
           </p>
-          <Link className="app-btn-primary mt-5 inline-flex h-11 items-center justify-center px-4 text-sm" to="/app/rooms/new">
+          <Link className="app-btn-primary mt-5 inline-flex h-11 items-center justify-center px-4 text-sm" to="/app/create-room">
             Create your first room
           </Link>
         </div>

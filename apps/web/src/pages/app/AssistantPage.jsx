@@ -38,12 +38,38 @@ export function AssistantPage() {
   const [error, setError] = useState("");
   const [isSending, setIsSending] = useState(false);
   const [pendingAction, setPendingAction] = useState(null);
+  const [accessRequest, setAccessRequest] = useState(null);
   const endRef = useRef(null);
 
   useEffect(() => {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(messages));
     endRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, isSending]);
+
+  useEffect(() => {
+    let ignore = false;
+
+    if (appUser.canUseAssistant || !token) {
+      return undefined;
+    }
+
+    api.accountType
+      .myRequest(token)
+      .then((data) => {
+        if (!ignore) {
+          setAccessRequest(data.request || null);
+        }
+      })
+      .catch(() => {
+        if (!ignore) {
+          setAccessRequest(null);
+        }
+      });
+
+    return () => {
+      ignore = true;
+    };
+  }, [appUser.canUseAssistant, token]);
 
   async function handleSubmit(event) {
     event?.preventDefault();
@@ -83,11 +109,18 @@ export function AssistantPage() {
   }
 
   if (!appUser.canUseAssistant) {
+    const accessMessage =
+      accessRequest?.status === "pending"
+        ? "Your account is waiting for admin approval before you can use this feature."
+        : accessRequest?.status === "rejected"
+          ? "Your Premium or Photographer access request was rejected. You can submit a new request from Account Type."
+          : "Assistant access is enabled after a Premium User or Photographer account request is approved.";
+
     return (
       <div className="mx-auto max-w-4xl rounded-[30px] border border-white/80 bg-white p-6 text-center shadow-sm sm:p-10">
         <Bot className="mx-auto h-10 w-10 text-orange-600" />
         <h2 className="mt-4 text-2xl font-semibold text-slate-950">PixRoom+ Assistant</h2>
-        <p className="mx-auto mt-3 max-w-xl text-sm leading-7 text-slate-500">Assistant access is enabled after a Premium User or Photographer account request is approved.</p>
+        <p className="mx-auto mt-3 max-w-xl text-sm leading-7 text-slate-500">{accessMessage}</p>
         <Link className="app-btn-primary mt-6 px-5 text-sm" to="/app/account-type">Request access</Link>
       </div>
     );

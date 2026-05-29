@@ -471,10 +471,10 @@ export function FriendsPage() {
           </p>
 
           <div className="mt-5 grid gap-3">
-            <Link className="app-btn-primary inline-flex h-12 items-center justify-center px-5 text-sm" to="/app/rooms">
+            <Link className="app-btn-primary inline-flex h-12 items-center justify-center px-5 text-sm" to="/app/my-rooms">
               Open my rooms
             </Link>
-            <Link className="app-btn-secondary inline-flex h-12 items-center justify-center px-5 text-sm" to="/app/rooms/new">
+            <Link className="app-btn-secondary inline-flex h-12 items-center justify-center px-5 text-sm" to="/app/create-room">
               Create a new room
             </Link>
           </div>

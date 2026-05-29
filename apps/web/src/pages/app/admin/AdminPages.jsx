@@ -441,6 +441,9 @@ export function AdminAiPage() {
         assistantMonthlyMessageLimitStandard: data.limits?.standard || 0,
         assistantMonthlyMessageLimitPremium: data.limits?.premium || 300,
         assistantMonthlyMessageLimitPhotographer: data.limits?.photographer || 500,
+        assistantMonthlyTokenLimitStandard: data.tokenLimits?.standard || 0,
+        assistantMonthlyTokenLimitPremium: data.tokenLimits?.premium || 250000,
+        assistantMonthlyTokenLimitPhotographer: data.tokenLimits?.photographer || 250000,
       });
     }
   }, [data, form]);
@@ -470,6 +473,10 @@ export function AdminAiPage() {
             {["Standard", "Premium", "Photographer"].map((plan) => {
               const key = `assistantMonthlyMessageLimit${plan}`;
               return <label className="field" key={key}><span>{plan} monthly messages</span><input className="app-field" min="0" type="number" value={form[key]} onChange={(event) => setForm((current) => ({ ...current, [key]: Number(event.target.value) }))} /></label>;
+            })}
+            {["Standard", "Premium", "Photographer"].map((plan) => {
+              const key = `assistantMonthlyTokenLimit${plan}`;
+              return <label className="field" key={key}><span>{plan} monthly tokens</span><input className="app-field" min="0" type="number" value={form[key]} onChange={(event) => setForm((current) => ({ ...current, [key]: Number(event.target.value) }))} /></label>;
             })}
             <button className="app-btn-primary w-fit" onClick={save} type="button">Save AI settings</button>
           </div>

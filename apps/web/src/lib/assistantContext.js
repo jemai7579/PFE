@@ -1,5 +1,5 @@
 export function getAssistantSuggestions(pathname, userRole) {
-  if (pathname.startsWith("/app/rooms/") && pathname !== "/app/rooms/new") {
+  if (pathname.startsWith("/app/rooms/")) {
     return [
       "How do I upload photos?",
       "How do I download selected photos?",

@@ -99,7 +99,7 @@ The objective of the project is to demonstrate a modern full-stack web applicati
 
 ### Admin Features
 
-- Admin users have a complete protected dashboard under `/app/admin`.
+- Admin users have a complete protected back-office under `/admin`.
 - Admin users can view platform statistics, users, rooms, uploads, photographers, bookings, subscription requests, support requests, AI usage/settings, platform settings, and audit logs.
 - Admin users can block/unblock users, soft-delete accounts, update subscriptions, add trial days, moderate rooms/uploads, update booking statuses, and approve/reject Premium/Photographer requests.
 - Admin actions are recorded in audit logs.
@@ -114,7 +114,7 @@ The objective of the project is to demonstrate a modern full-stack web applicati
 | Premium user | `accountType: "premium"` | Includes Standard permissions plus private rooms and PixRoom+ Assistant access. |
 | Photographer | `accountType: "photographer"` | Includes Premium-style features, professional marketplace profile, photographer workspace pages, received booking management, and photographer room invitations. |
 | Room owner/admin | `Room.owner`, `Room.admins` | Owner/admin can invite accepted friends. Owner can invite photographers and is required for some assistant room-management actions. |
-| Global admin | `role: "admin"` | Can approve or reject account-type requests through `/app/admin/account-requests` and `/api/admin/account-type-requests`. |
+| Global admin | `role: "admin"` | Can approve or reject account-type requests through `/admin/subscriptions` and `/api/admin/subscriptions`. |
 
 Important: `role` and `accountType` are different. `role` controls platform administration. `accountType` controls product features.
 
@@ -740,6 +740,69 @@ npm run seed:admin
 
 Root scripts are defined in `package.json`. Workspace scripts are defined in `apps/web/package.json` and `apps/api/package.json`.
 
+### Latest Admin Back-Office Update
+
+The latest PixRoom+ update separates platform administration from the normal user workspace.
+
+Normal users continue to use:
+
+- `/login`
+- `/register`
+- `/app/dashboard`
+- `/app/create-room`
+- `/app/my-rooms`
+- `/app/photographers`
+- `/app/friends`
+- `/app/invitations`
+- `/app/support`
+- `/app/account-type`
+- `/app/profile`
+
+Admins now use a dedicated back-office:
+
+- `/admin/login`
+- `/admin/dashboard`
+- `/admin/users`
+- `/admin/rooms`
+- `/admin/uploads`
+- `/admin/photographers`
+- `/admin/bookings`
+- `/admin/subscriptions`
+- `/admin/support`
+- `/admin/ai-management`
+- `/admin/settings`
+- `/admin/audit-logs`
+
+Session separation:
+
+- Normal user session token: `pixroom_token`
+- Admin session token: `pixroom_admin_token`
+
+Important behavior:
+
+- Normal login redirects users to `/app/dashboard`.
+- Admin login redirects administrators to `/admin/dashboard`.
+- Normal users cannot access `/admin/*`.
+- Admin users are kept out of the normal user workspace and are redirected to the back-office.
+- The admin sidebar is separate from the normal app sidebar and only contains platform-management modules.
+- The admin account card displays `PixRoom Admin` and `Platform owner`, not `Standard User`.
+
+Local admin testing account created during development:
+
+```txt
+Email: admin@pixroom.local
+Password: Admin12345
+```
+
+For a fresh database, create or promote an admin with:
+
+```powershell
+$env:ADMIN_NAME="PixRoom Admin"
+$env:ADMIN_EMAIL="admin@pixroom.local"
+$env:ADMIN_PASSWORD="Admin12345"
+npm run seed:admin
+```
+
 ## 16. Development Workflow
 
 1. Start MongoDB locally or confirm the Atlas connection is reachable.
@@ -754,6 +817,8 @@ Root scripts are defined in `package.json`. Workspace scripts are defined in `ap
 10. Check backend terminal logs for API/database errors.
 
 To test admin approval locally, create a trusted account normally, then update that user's `role` to `admin` directly in MongoDB. Public registration never grants admin access.
+
+You can also use the `npm run seed:admin` script to create or promote an admin account safely. The admin back-office is available at `/admin/login`, while the normal member workspace remains under `/app/*`.
 
 ## 17. Current Limitations
 

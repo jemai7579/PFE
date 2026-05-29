@@ -11,9 +11,10 @@ export function AdminLoginPage() {
   const { login } = useAdminAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const [form, setForm] = useState({ email: "", password: "" });
+  const [form, setForm] = useState({ email: "", password: "", otpCode: "" });
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [requiresTwoFactor, setRequiresTwoFactor] = useState(false);
   const redirect = searchParams.get("redirect") || "/admin/dashboard";
 
   function handleChange(event) {
@@ -31,7 +32,14 @@ export function AdminLoginPage() {
 
     try {
       setIsSubmitting(true);
-      await login(form);
+      const result = await login(form);
+
+      if (result.requiresTwoFactor) {
+        setRequiresTwoFactor(true);
+        setForm((current) => ({ ...current, otpCode: "" }));
+        return;
+      }
+
       navigate(redirect.startsWith("/admin") ? redirect : "/admin/dashboard", { replace: true });
     } catch (submitError) {
       setError(submitError.message);
@@ -67,22 +75,47 @@ export function AdminLoginPage() {
           </div>
 
           <form className="mt-6 space-y-5" onSubmit={handleSubmit}>
-            <label className="block">
-              <span className="mb-2 block text-sm font-medium text-slate-300">Admin email</span>
-              <div className="relative">
-                <Mail className="pointer-events-none absolute left-4 top-1/2 h-4.5 w-4.5 -translate-y-1/2 text-slate-500" />
-                <input className={`${inputClassName} pl-11`} name="email" onChange={handleChange} placeholder="admin@pixroom.local" type="email" value={form.email} />
-              </div>
-            </label>
-            <label className="block">
-              <span className="mb-2 block text-sm font-medium text-slate-300">Password</span>
-              <div className="relative">
-                <LockKeyhole className="pointer-events-none absolute left-4 top-1/2 h-4.5 w-4.5 -translate-y-1/2 text-slate-500" />
-                <input className={`${inputClassName} pl-11`} name="password" onChange={handleChange} placeholder="Enter admin password" type="password" value={form.password} />
-              </div>
-            </label>
+            {!requiresTwoFactor ? (
+              <>
+                <label className="block">
+                  <span className="mb-2 block text-sm font-medium text-slate-300">Admin email</span>
+                  <div className="relative">
+                    <Mail className="pointer-events-none absolute left-4 top-1/2 h-4.5 w-4.5 -translate-y-1/2 text-slate-500" />
+                    <input className={`${inputClassName} pl-11`} name="email" onChange={handleChange} placeholder="admin@pixroom.local" type="email" value={form.email} />
+                  </div>
+                </label>
+                <label className="block">
+                  <span className="mb-2 block text-sm font-medium text-slate-300">Password</span>
+                  <div className="relative">
+                    <LockKeyhole className="pointer-events-none absolute left-4 top-1/2 h-4.5 w-4.5 -translate-y-1/2 text-slate-500" />
+                    <input className={`${inputClassName} pl-11`} name="password" onChange={handleChange} placeholder="Enter admin password" type="password" value={form.password} />
+                  </div>
+                </label>
+              </>
+            ) : (
+              <>
+                <StatusBanner type="info">
+                  Your password was accepted. Enter your authenticator code to complete admin sign-in.
+                </StatusBanner>
+                <label className="block">
+                  <span className="mb-2 block text-sm font-medium text-slate-300">Authenticator code</span>
+                  <input autoComplete="one-time-code" autoFocus className={inputClassName} inputMode="numeric" maxLength="6" name="otpCode" onChange={handleChange} placeholder="6-digit code" value={form.otpCode} />
+                </label>
+                <button
+                  className="text-sm font-semibold text-slate-400 transition hover:text-white"
+                  onClick={() => {
+                    setError("");
+                    setRequiresTwoFactor(false);
+                    setForm((current) => ({ ...current, password: "", otpCode: "" }));
+                  }}
+                  type="button"
+                >
+                  Use a different admin account
+                </button>
+              </>
+            )}
             <button className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 px-5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:bg-emerald-800 disabled:text-slate-300" disabled={isSubmitting} type="submit">
-              {isSubmitting ? "Checking access..." : "Open admin dashboard"}
+              {isSubmitting ? "Checking access..." : requiresTwoFactor ? "Verify and open dashboard" : "Open admin dashboard"}
               <ArrowRight className="h-4 w-4" />
             </button>
           </form>

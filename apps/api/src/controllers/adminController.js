@@ -9,12 +9,20 @@ import { AiUsageLog } from "../models/AiUsageLog.js";
 import { BookingRequest } from "../models/BookingRequest.js";
 import { PlatformSettings } from "../models/PlatformSettings.js";
 import { Room } from "../models/Room.js";
+import { RoomInvitation } from "../models/RoomInvitation.js";
 import { SupportRequest } from "../models/SupportRequest.js";
 import { User } from "../models/User.js";
 import { getPlanFeatures, resolveAccountType } from "../services/subscriptionService.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { AppError } from "../utils/appError.js";
 import { signToken } from "../utils/auth.js";
+import {
+  clearFailedPasswordAttempts,
+  isPasswordLoginTemporarilyLocked,
+  recordFailedPasswordAttempt,
+  throwFailedLoginLockError,
+} from "../middleware/rateLimitMiddleware.js";
+import { verifyTotp } from "./securityController.js";
 
 const userRoles = ["user", "admin", "photographer"];
 const accountTypes = ["standard", "premium", "photographer"];
@@ -198,13 +206,14 @@ async function getSettingsDocument() {
 }
 
 export const loginAdmin = asyncHandler(async (req, res) => {
-  const { email, password } = req.body;
+  const { email, password, otpCode } = req.body;
 
   if (!email || !password) {
     throw new AppError("Admin email and password are required.");
   }
 
-  const user = await User.findOne({ email: String(email).toLowerCase().trim() });
+  const normalizedEmail = String(email).toLowerCase().trim();
+  const user = await User.findOne({ email: normalizedEmail }).select("+twoFactor.secret");
 
   if (!user || user.isDeleted) {
     throw new AppError("Invalid admin credentials.", 401);
@@ -221,7 +230,28 @@ export const loginAdmin = asyncHandler(async (req, res) => {
   const passwordMatches = await bcrypt.compare(password, user.passwordHash);
 
   if (!passwordMatches) {
+    if (isPasswordLoginTemporarilyLocked(normalizedEmail, req)) {
+      throwFailedLoginLockError();
+    }
+
+    recordFailedPasswordAttempt(normalizedEmail, req);
     throw new AppError("Invalid admin credentials.", 401);
+  }
+
+  clearFailedPasswordAttempts(normalizedEmail, req);
+
+  if (user.twoFactor?.enabled) {
+    if (!otpCode) {
+      res.json({
+        requiresTwoFactor: true,
+        message: "Enter the authentication code from your authenticator app to finish admin sign-in.",
+      });
+      return;
+    }
+
+    if (!verifyTotp(user.twoFactor.secret, otpCode)) {
+      throw new AppError("That authenticator code is not correct. Please try again.", 401);
+    }
   }
 
   user.lastLoginAt = new Date();
@@ -565,6 +595,7 @@ export const deleteAdminRoom = asyncHandler(async (req, res) => {
 
   const uploads = room.uploads || [];
   await Room.deleteOne({ _id: room._id });
+  await RoomInvitation.deleteMany({ room: room._id });
 
   await Promise.allSettled(
     uploads.map((upload) => fs.unlink(path.resolve(env.uploadDir, path.basename(upload.filename || "")))),
@@ -862,6 +893,11 @@ export const getAdminAiSummary = asyncHandler(async (_req, res) => {
       premium: settings.assistantMonthlyMessageLimitPremium,
       photographer: settings.assistantMonthlyMessageLimitPhotographer,
     },
+    tokenLimits: {
+      standard: settings.assistantMonthlyTokenLimitStandard,
+      premium: settings.assistantMonthlyTokenLimitPremium,
+      photographer: settings.assistantMonthlyTokenLimitPhotographer,
+    },
     usage: { totalMessages, monthlyMessages, estimatedTokens: tokens[0]?.tokens || 0 },
   });
 });
@@ -888,7 +924,15 @@ export const listAdminAiUsage = asyncHandler(async (req, res) => {
 
 export const updateAdminAiSettings = asyncHandler(async (req, res) => {
   const settings = await getSettingsDocument();
-  ["assistantEnabled", "assistantMonthlyMessageLimitStandard", "assistantMonthlyMessageLimitPremium", "assistantMonthlyMessageLimitPhotographer"].forEach((key) => {
+  [
+    "assistantEnabled",
+    "assistantMonthlyMessageLimitStandard",
+    "assistantMonthlyMessageLimitPremium",
+    "assistantMonthlyMessageLimitPhotographer",
+    "assistantMonthlyTokenLimitStandard",
+    "assistantMonthlyTokenLimitPremium",
+    "assistantMonthlyTokenLimitPhotographer",
+  ].forEach((key) => {
     if (req.body[key] !== undefined) settings[key] = req.body[key];
   });
   settings.updatedBy = req.user._id;
@@ -918,6 +962,9 @@ export const updateAdminSettings = asyncHandler(async (req, res) => {
     "assistantMonthlyMessageLimitStandard",
     "assistantMonthlyMessageLimitPremium",
     "assistantMonthlyMessageLimitPhotographer",
+    "assistantMonthlyTokenLimitStandard",
+    "assistantMonthlyTokenLimitPremium",
+    "assistantMonthlyTokenLimitPhotographer",
   ];
   allowed.forEach((key) => {
     if (req.body[key] !== undefined) settings[key] = req.body[key];

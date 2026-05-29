@@ -12,27 +12,30 @@ export const requireAuth = asyncHandler(async (req, _res, next) => {
     throw new AppError("Authentication required.", 401);
   }
 
+  let payload;
+
   try {
-    const payload = jwt.verify(token, env.jwtSecret);
-    const user = await User.findById(payload.userId).select("-passwordHash");
-
-    if (!user) {
-      throw new AppError("User not found.", 401);
-    }
-
-    if (user.isDeleted) {
-      throw new AppError("This account is no longer active.", 403);
-    }
-
-    if (user.isBlocked) {
-      throw new AppError("Your account has been blocked. Please contact support.", 403);
-    }
-
-    req.user = user;
-    next();
+    payload = jwt.verify(token, env.jwtSecret);
   } catch {
     throw new AppError("Invalid or expired session.", 401);
   }
+
+  const user = await User.findById(payload.userId).select("-passwordHash");
+
+  if (!user) {
+    throw new AppError("User not found.", 401);
+  }
+
+  if (user.isDeleted) {
+    throw new AppError("This account is no longer active.", 403);
+  }
+
+  if (user.isBlocked) {
+    throw new AppError("Your account has been blocked. Please contact support.", 403);
+  }
+
+  req.user = user;
+  next();
 });
 
 export const requireAdmin = asyncHandler(async (req, _res, next) => {

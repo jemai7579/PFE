@@ -64,6 +64,21 @@ const platformSettingsSchema = new mongoose.Schema(
       min: 0,
       default: 500,
     },
+    assistantMonthlyTokenLimitStandard: {
+      type: Number,
+      min: 0,
+      default: 0,
+    },
+    assistantMonthlyTokenLimitPremium: {
+      type: Number,
+      min: 0,
+      default: 250000,
+    },
+    assistantMonthlyTokenLimitPhotographer: {
+      type: Number,
+      min: 0,
+      default: 250000,
+    },
     updatedBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",

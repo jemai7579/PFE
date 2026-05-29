@@ -234,8 +234,9 @@ function extractRoomName(message) {
     /\broom\s+["']?(.+?)(?=\s+(?:and|with|on|at|for|invite|description|private|public)\b|[.?!]|$)/i,
   );
   const candidate = cleanRoomName(roomMatch?.[1] || "");
+  const invalidCandidates = ["", "a", "an", "the", "called", "named", "for me", "for us", "me", "us"];
 
-  return ["", "a", "an", "the", "called", "named"].includes(candidate.toLowerCase()) ? "" : candidate;
+  return invalidCandidates.includes(candidate.toLowerCase()) ? "" : candidate;
 }
 
 function extractRoomNameCorrection(message) {
@@ -285,7 +286,9 @@ function extractEventType(message) {
   }
 
   const match = message.match(/\bfor\s+(?:a\s+|an\s+|the\s+)?([a-z][a-z\s-]+?)(?:\s+(?:photographer|photoshoot|booking)|[.?!]|$)/i);
-  return cleanExtractedValue(match?.[1] || "");
+  const candidate = cleanExtractedValue(match?.[1] || "");
+
+  return ["me", "us", "myself", "ourselves"].includes(candidate.toLowerCase()) ? "" : candidate;
 }
 
 function extractDescription(message) {

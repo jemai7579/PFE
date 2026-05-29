@@ -7,12 +7,17 @@ export function normalizeAccountType(value) {
 
 export function getPlanFeatures(user) {
   const accountType = normalizeAccountType(user.accountType || user.subscriptionPlan);
-  const isPremium = accountType === "premium" || accountType === "photographer";
-  const isPhotographer = accountType === "photographer";
+  const trialActive = user.subscriptionStatus === "trial" && (!user.trialEndsAt || new Date(user.trialEndsAt) > new Date());
+  const activeAccess = user.subscriptionStatus === "active" || trialActive || accountType === "standard";
+  const isPremium = activeAccess && (accountType === "premium" || accountType === "photographer");
+  const isPhotographer = activeAccess && accountType === "photographer";
 
   return {
     accountType,
     plan: accountType,
+    accessStatus: user.subscriptionStatus || "inactive",
+    activeAccess,
+    trialActive,
     isPremium,
     isPhotographerPro: isPhotographer,
     canUseAssistant: isPremium,
